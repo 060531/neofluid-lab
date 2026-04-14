@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoFluid & Lab — Neonatal Fluid & Lab Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #edf7f2;
+  --surface:   #ffffff;
+  --surface2:  #daf0e6;
+  --border:    rgba(0,0,0,0.09);
+  --border2:   rgba(0,0,0,0.15);
+  --text:      #162820;
+  --muted:     #4e7363;
+  --dim:       #93bba8;
+  --teal:      #0a8f63;
+  --teal-dim:  #b8e8d4;
+  --teal-bg:   rgba(10,143,99,0.09);
+  --blue:      #1870b8;
+  --blue-dim:  #c2dff5;
+  --blue-bg:   rgba(24,112,184,0.09);
+  --amber:     #b87010;
+  --amber-bg:  rgba(184,112,16,0.09);
+  --red:       #cc3030;
+  --red-bg:    rgba(204,48,48,0.09);
+  --purple:    #7040c0;
+  --purple-bg: rgba(112,64,192,0.09);
+  --r: 10px;
+  --r-sm: 6px;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Sora', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER ── */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  position: sticky; top: 0; z-index: 100;
+}
+.app-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--teal);
+  letter-spacing: .03em;
+}
+.app-logo span { color: var(--muted); }
+.app-badge {
+  font-size: .65rem;
+  background: var(--teal-dim);
+  color: var(--teal);
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 600;
+  letter-spacing: .05em;
+}
+
+/* ── LAYOUT ── */
+.app-body { display: flex; flex: 1; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 200px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1rem 0;
+  flex-shrink: 0;
+  position: sticky;
+  top: 52px;
+  height: calc(100vh - 52px);
+  overflow-y: auto;
+}
+.nav-section { padding: .3rem 1rem .1rem; font-size: .63rem; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; margin-top: .5rem; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: .5rem 1rem;
+  font-size: .8rem;
+  color: var(--muted);
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: all .15s;
+  user-select: none;
+}
+.nav-item:hover { color: var(--text); background: var(--surface2); }
+.nav-item.active { color: var(--teal); border-left-color: var(--teal); background: var(--teal-bg); font-weight: 500; }
+.nav-icon { width: 16px; text-align: center; font-size: .85rem; }
+
+/* ── MAIN ── */
+.main { flex: 1; padding: 1.5rem; overflow-x: hidden; }
+.page { display: none; animation: fadeIn .2s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── PAGE TITLE ── */
+.page-title { font-size: 1.1rem; font-weight: 600; color: var(--text); margin-bottom: .25rem; }
+.page-desc { font-size: .8rem; color: var(--muted); margin-bottom: 1.25rem; line-height: 1.6; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+.card-head {
+  padding: .6rem 1rem;
+  font-size: .7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.card-head.teal { color: var(--teal); background: var(--teal-bg); }
+.card-head.blue { color: var(--blue); background: var(--blue-bg); }
+.card-head.amber { color: var(--amber); background: var(--amber-bg); }
+.card-head.red { color: var(--red); background: var(--red-bg); }
+.card-head.purple { color: var(--purple); background: var(--purple-bg); }
+.card-head.gray { color: var(--muted); background: var(--surface2); }
+.card-body { padding: 1rem; }
+
+/* ── GRID ── */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: .75rem; }
+.grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: .75rem; }
+@media(max-width:700px) { .grid2,.grid3,.grid4 { grid-template-columns:1fr; } }
+
+/* ── FORM ── */
+.field { margin-bottom: .75rem; }
+.field label { display:block; font-size:.73rem; color:var(--muted); margin-bottom:4px; font-weight:500; }
+.field input, .field select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  font-size: .82rem;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  transition: border-color .15s;
+}
+.field input:focus, .field select:focus {
+  outline: none;
+  border-color: var(--teal);
+  background: rgba(57,208,160,0.04);
+}
+.field .hint { font-size: .68rem; color: var(--dim); margin-top: 3px; }
+
+/* ── METRIC CARDS ── */
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: .6rem; }
+.metric {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: .75rem;
+  text-align: center;
+}
+.metric .m-val { font-family: 'DM Mono', monospace; font-size: 1.4rem; font-weight: 500; line-height: 1; }
+.metric .m-unit { font-size: .65rem; color: var(--muted); margin-top: 2px; }
+.metric .m-label { font-size: .68rem; color: var(--muted); margin-top: 4px; }
+.metric .m-badge { font-size: .62rem; padding: 1px 6px; border-radius: 10px; margin-top: 4px; display:inline-block; font-weight:600; }
+
+.m-teal { color: var(--teal); }
+.m-blue { color: var(--blue); }
+.m-amber { color: var(--amber); }
+.m-red { color: var(--red); }
+.m-purple { color: var(--purple); }
+.m-ok { background: var(--teal-bg); color: var(--teal); }
+.m-warn { background: var(--amber-bg); color: var(--amber); }
+.m-danger { background: var(--red-bg); color: var(--red); }
+.m-normal { background: var(--teal-bg); color: var(--teal); }
+
+/* ── FORMULA BOX ── */
+.formula {
+  background: #f0faf5;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: .5rem .85rem;
+  font-family: 'DM Mono', monospace;
+  font-size: .76rem;
+  color: var(--muted);
+  line-height: 1.8;
+  margin: .4rem 0;
+}
+.formula .hl { color: var(--teal); }
+.formula .hla { color: var(--amber); }
+
+/* ── STEP LABEL ── */
+.step-label {
+  font-size: .68rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .08em; margin-bottom: .4rem;
+}
+
+/* ── NUTRIENT BREAKDOWN ── */
+.nutrient-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: .35rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .8rem;
+}
+.nutrient-row:last-child { border-bottom: none; }
+
+/* ── ALERT ── */
+.alert {
+  border-radius: var(--r-sm);
+  padding: .65rem .9rem;
+  font-size: .8rem;
+  line-height: 1.65;
+  display: flex; gap: 8px; align-items: flex-start;
+  margin-bottom: .75rem;
+}
+.alert.warn { background: var(--amber-bg); border: 1px solid rgba(184,112,16,.25); color: var(--amber); }
+.alert.danger { background: var(--red-bg); border: 1px solid rgba(204,48,48,.25); color: var(--red); }
+.alert.info { background: var(--blue-bg); border: 1px solid rgba(24,112,184,.2); color: var(--blue); }
+.alert.ok { background: var(--teal-bg); border: 1px solid rgba(10,143,99,.2); color: var(--teal); }
+
+/* ── BUTTON ── */
+.btn {
+  padding: .55rem 1.2rem;
+  border-radius: var(--r-sm);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity .15s, transform .1s;
+  letter-spacing: .02em;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--teal); color: #0d1117; }
+.btn-outline { background: transparent; color: var(--teal); border: 1px solid var(--teal); }
+.btn-ghost { background: var(--surface2); color: var(--muted); border: 1px solid var(--border2); }
+.btn:hover { opacity: .85; }
+
+/* ── LAB INPUT TABLE ── */
+.lab-input-row {
+  display: grid;
+  grid-template-columns: 150px 90px 90px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: .4rem .75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: .78rem;
+}
+.lab-input-row:last-child { border-bottom: none; }
+.lab-input-row.abn-h { background: rgba(204,48,48,.05); }
+.lab-input-row.abn-l { background: rgba(184,112,16,.05); }
+.lab-name-col { color: var(--text); font-weight: 500; }
+.lab-ref-col { color: var(--muted); font-size: .7rem; font-family: 'DM Mono', monospace; }
+.lab-inp {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: .8rem;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  width: 100%;
+}
+.lab-inp:focus { outline: none; border-color: var(--teal); }
+.lab-inp.val-h { border-color: var(--red); color: var(--red); }
+.lab-inp.val-l { border-color: var(--amber); color: var(--amber); }
+.lab-inp.val-ok { border-color: var(--teal); color: var(--teal); }
+.lab-action-col { font-size: .73rem; color: var(--muted); line-height: 1.5; }
+.lab-action-col.act-h { color: #f88080; }
+.lab-action-col.act-l { color: #f0c060; }
+
+/* ── REPORT ── */
+.report-item {
+  background: var(--surface2);
+  border-radius: var(--r-sm);
+  padding: .75rem 1rem;
+  margin-bottom: .5rem;
+  border-left: 3px solid var(--dim);
+}
+.report-item.h { border-left-color: var(--red); }
+.report-item.l { border-left-color: var(--amber); }
+.report-item.n { border-left-color: var(--teal); }
+.ri-name { font-weight: 600; font-size: .82rem; margin-bottom: .25rem; }
+.ri-action { font-size: .78rem; color: var(--muted); line-height: 1.6; }
+
+/* ── DIVIDER ── */
+.divider { border: none; border-top: 1px solid var(--border); margin: .85rem 0; }
+
+/* ── PROGRESS BAR ── */
+.bar-wrap { background: var(--bg); border-radius: 4px; height: 8px; overflow: hidden; display: flex; }
+.bar-seg { height: 100%; transition: width .4s ease; }
+
+/* ── SUMMARY TOTAL ── */
+.grand-card {
+  background: linear-gradient(135deg, #c8ede0 0%, #c2dff5 100%);
+  border: 1px solid rgba(10,143,99,0.2);
+  border-radius: var(--r);
+  padding: 1.25rem;
+  text-align: center;
+}
+.grand-val { font-family: 'DM Mono', monospace; font-size: 2.5rem; font-weight: 500; color: var(--teal); }
+.grand-unit { font-size: .8rem; color: var(--muted); }
+.grand-badge { display: inline-block; margin-top: .4rem; font-size: .75rem; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+
+/* ── PRINT ── */
+@media print {
+  .sidebar, .app-header { display: none !important; }
+  .main { padding: 0; }
+  body { background: #fff; color: #000; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">Neo<span>Fluid</span> <span style="color:var(--dim)">&</span> <span>Lab</span></div>
+  <div class="app-badge">NICU TOOL v2.0</div>
+</header>
+
+<div class="app-body">
+<nav class="sidebar">
+  <div class="nav-section">ผู้ป่วย</div>
+  <div class="nav-item active" onclick="nav('patient',this)"><span class="nav-icon">👶</span>ข้อมูลทารก</div>
+
+  <div class="nav-section">TPN</div>
+  <div class="nav-item" onclick="nav('tpn',this)"><span class="nav-icon">💧</span>คำนวณ TPN</div>
+  <div class="nav-item" onclick="nav('enteral',this)"><span class="nav-icon">🍼</span>Enteral Feeding</div>
+  <div class="nav-item" onclick="nav('combined',this)"><span class="nav-icon">⚖️</span>รวม TPN+Enteral</div>
+  <div class="nav-item" onclick="nav('fluid',this)"><span class="nav-icon">🫗</span>สารน้ำปกติ (IV Fluid)</div>
+
+  <div class="nav-section">Lab</div>
+  <div class="nav-item" onclick="nav('lab',this)"><span class="nav-icon">🔬</span>กรอก Lab</div>
+  <div class="nav-item" onclick="nav('labresult',this)"><span class="nav-icon">📋</span>ผลการแปล Lab</div>
+
+  <div class="nav-section">Lab เฉพาะ</div>
+  <div class="nav-item" onclick="nav('bloodgas',this)"><span class="nav-icon">🫧</span>Blood Gas</div>
+  <div class="nav-item" onclick="nav('cbc',this)"><span class="nav-icon">🩸</span>CBC & Sepsis</div>
+  <div class="nav-item" onclick="nav('glucose',this)"><span class="nav-icon">🍬</span>Glucose & Insulin</div>
+  <div class="nav-item" onclick="nav('thyroid',this)"><span class="nav-icon">🦋</span>Thyroid Screen</div>
+
+  <div class="nav-section">รายงาน</div>
+  <div class="nav-item" onclick="nav('report',this)"><span class="nav-icon">📄</span>สรุปรายงาน</div>
+</nav>
+
+<main class="main">
+
+<!-- ═══════════════════════════════════
+     PAGE: PATIENT
+═══════════════════════════════════ -->
+<div class="page active" id="page-patient">
+  <div class="page-title">ข้อมูลทารก</div>
+  <div class="page-desc">กรอกข้อมูลพื้นฐานที่จำเป็นสำหรับการคำนวณสารน้ำและแปล Lab</div>
+
+  <div class="card">
+    <div class="card-head teal">👶 ข้อมูลพื้นฐาน</div>
+    <div class="card-body">
+      <div class="grid2">
+        <div class="field">
+          <label>ชื่อ / HN <span style="color:var(--dim)">(ไม่บังคับ)</span></label>
+          <input type="text" id="p_name" placeholder="ด.ช.อาฟิดรี / HN 6906658">
+        </div>
+        <div class="field">
+          <label>วันที่บันทึก</label>
+          <input type="date" id="p_date">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head blue">⚖️ น้ำหนัก — ใช้ในทุกการคำนวณ</div>
+    <div class="card-body">
+      <div class="grid2">
+        <div class="field">
+          <label>Birth Weight — BW (g)</label>
+          <input type="number" id="p_bw" placeholder="1430" step="1" oninput="syncFromPatient()">
+          <div class="hint">น้ำหนักแรกเกิด ใช้อ้างอิง</div>
+        </div>
+        <div class="field">
+          <label>Current Weight — CW (kg) ✱</label>
+          <input type="number" id="p_cw" placeholder="1.711" step="0.001" oninput="syncCW()">
+          <div class="hint">น้ำหนักปัจจุบัน — ใช้คำนวณทุกหน้า</div>
+        </div>
+      </div>
+      <div id="wt_status" style="margin-top:.5rem;font-size:.78rem;color:var(--muted)"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head purple">🗓️ อายุครรภ์ & อายุหลังเกิด — ใช้แปล Lab + คำนวณ IWL</div>
+    <div class="card-body">
+      <div class="grid2">
+        <div class="field">
+          <label>GA — Gestational Age (สัปดาห์)</label>
+          <input type="number" id="p_ga" placeholder="32" step="1" oninput="syncFromPatient()">
+          <div class="hint">ใช้คำนวณ IWL, แปลผล Thyroid, CBC</div>
+        </div>
+        <div class="field">
+          <label>DOL — Days of Life</label>
+          <input type="number" id="p_dol" placeholder="19" step="1" oninput="syncFromPatient()">
+          <div class="hint">ใช้คำนวณ Maintenance fluid (DOL-based)</div>
+        </div>
+        <div class="field">
+          <label>PMA — Postmenstrual Age (สัปดาห์)</label>
+          <input type="number" id="p_pma" placeholder="34" step="1" oninput="syncFromPatient()">
+          <div class="hint">GA + อายุหลังเกิด (สัปดาห์)</div>
+        </div>
+        <div class="field">
+          <label>อายุหลังเกิด (ชั่วโมง) — ใช้แปล PCT</label>
+          <input type="number" id="p_age_hr" placeholder="เช่น 36" step="1" oninput="syncFromPatient()">
+          <div class="hint">ใช้แปล PCT ตามช่วงอายุ</div>
+        </div>
+      </div>
+      <div id="age_calc" style="margin-top:.6rem;font-size:.78rem;color:var(--muted);font-family:'DM Mono',monospace"></div>
+    </div>
+  </div>
+
+  <!-- Quick summary bar -->
+  <div id="pt_summary" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:.85rem 1.1rem;margin-bottom:1rem">
+    <div style="font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">สรุปข้อมูลที่จะนำไปใช้</div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" id="pt_chips"></div>
+  </div>
+
+  <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="nav('fluid',document.querySelector('[onclick*=fluid]'))">→ สารน้ำ IV Fluid</button>
+    <button class="btn btn-outline" onclick="nav('tpn',document.querySelector('[onclick*=\'tpn\']'))">→ คำนวณ TPN</button>
+    <button class="btn btn-ghost" onclick="nav('lab',document.querySelector('[onclick*=lab]'))">→ กรอก Lab</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: TPN CALCULATOR
+═══════════════════════════════════ -->
+<div class="page" id="page-tpn">
+  <div class="page-title">คำนวณ TPN</div>
+  <div class="page-desc">กรอกข้อมูล Order TPN เพื่อคำนวณแคลลอรีและตรวจสอบ GIR</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head teal">⚙️ ข้อมูล TPN Order</div>
+      <div class="card-body">
+        <div class="field"><label>น้ำหนักที่ใช้คำนวณ (kg)</label><input type="number" id="t_cw" placeholder="1.711" step="0.001" oninput="calcTPN()"></div>
+        <div class="field"><label>Rate (ml/hr)</label><input type="number" id="t_rate" placeholder="10.7" step="0.1" oninput="calcTPN()"></div>
+        <div class="field"><label>%Dextrose</label><input type="number" id="t_dex" placeholder="12.5" step="0.5" oninput="calcTPN()"></div>
+        <div class="field"><label>Protein / Amino Acid (g/kg/day) <span style="color:var(--dim)">— final dose</span></label><input type="number" id="t_prot" placeholder="3.0" step="0.5" oninput="calcTPN()"></div>
+        <div class="field"><label>Lipid (g/kg/day) <span style="color:var(--dim)">— final dose</span></label><input type="number" id="t_lip" placeholder="1.5" step="0.5" oninput="calcTPN()"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-head blue">① Volume</div>
+        <div class="card-body">
+          <div class="formula">Rate × 24 ÷ CW = <span class="hl" id="f_vol_day">—</span> ml/day<br>= <span class="hl" id="f_vol_kg">—</span> ml/kg/day</div>
+          <div style="text-align:center;margin-top:.5rem"><span class="m-badge" id="badge_vol">—</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head amber">② GIR</div>
+        <div class="card-body">
+          <div class="formula">(%Dex × Rate) ÷ (CW × 6) = <span class="hla" id="f_gir">—</span> mg/kg/min</div>
+          <div style="text-align:center;margin-top:.5rem"><span class="m-badge" id="badge_gir">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head purple">③ แคลลอรีทีละตัว</div>
+    <div class="card-body">
+      <div class="grid3">
+        <div>
+          <div class="step-label" style="color:var(--amber)">Dextrose (×3.4)</div>
+          <div class="formula">(%Dex÷100)×ml/kg/day<br>= <span class="hla" id="f_cho_g">—</span> g/kg/day<br>× 3.4 = <span class="hla" id="f_cho_cal">—</span> kcal</div>
+        </div>
+        <div>
+          <div class="step-label" style="color:var(--teal)">Protein (×4)</div>
+          <div class="formula"><span id="t_prot_show">—</span> g/kg/day<br>× 4 = <span class="hl" id="f_prot_cal">—</span> kcal<br><span class="hl" id="badge_prot" style="font-size:.7rem"></span></div>
+        </div>
+        <div>
+          <div class="step-label" style="color:var(--blue)">Lipid (×9)</div>
+          <div class="formula"><span id="t_lip_show">—</span> g/kg/day<br>× 9 = <span class="hl" style="color:var(--blue)" id="f_lip_cal">—</span> kcal<br><span id="badge_lip" style="font-size:.7rem"></span></div>
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="grand-card">
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:.25rem">แคลลอรีรวมจาก TPN</div>
+        <div class="grand-val" id="tpn_total_cal">—</div>
+        <div class="grand-unit">kcal/kg/day</div>
+        <div><span class="grand-badge" id="tpn_badge">—</span></div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:.5rem" id="tpn_breakdown">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head teal">④ เป้าน้ำหนัก</div>
+    <div class="card-body">
+      <div class="metric-grid">
+        <div class="metric"><div class="m-val m-teal" id="wt_min">—</div><div class="m-unit">g/day</div><div class="m-label">เป้าต่ำสุด</div></div>
+        <div class="metric"><div class="m-val m-teal" id="wt_max">—</div><div class="m-unit">g/day</div><div class="m-label">เป้าสูงสุด</div></div>
+        <div class="metric"><div class="m-val m-blue" id="wt_week">—</div><div class="m-unit">g/week</div><div class="m-label">ต่อสัปดาห์</div></div>
+      </div>
+      <div style="font-size:.73rem;color:var(--muted);margin-top:.6rem">เป้าหมาย: 15–20 g/kg/day (Intrauterine growth rate)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: ENTERAL
+═══════════════════════════════════ -->
+<div class="page" id="page-enteral">
+  <div class="page-title">Enteral Feeding</div>
+  <div class="page-desc">คำนวณแคลลอรีจากนมเมื่อเริ่ม Enteral feeding</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head teal">🍼 ข้อมูล Enteral</div>
+      <div class="card-body">
+        <div class="field"><label>น้ำหนัก (kg)</label><input type="number" id="e_cw" placeholder="1.711" step="0.001" oninput="calcEnteral()"></div>
+        <div class="field"><label>ปริมาณต่อมื้อ (ml)</label><input type="number" id="e_vol" placeholder="2" step="0.5" oninput="calcEnteral()"></div>
+        <div class="field"><label>จำนวนมื้อ/วัน</label><input type="number" id="e_feeds" placeholder="4" step="1" oninput="calcEnteral()"></div>
+        <div class="field"><label>ประเภทนม</label>
+          <select id="e_milk" onchange="calcEnteral()">
+            <option value="70">BM (นมแม่) — 70 kcal/100ml</option>
+            <option value="80">Fortified BM — 80 kcal/100ml</option>
+            <option value="68">Formula ทั่วไป — 68 kcal/100ml</option>
+            <option value="81">Preterm Formula — 81 kcal/100ml</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head blue">ผลการคำนวณ</div>
+        <div class="card-body">
+          <div class="metric-grid">
+            <div class="metric"><div class="m-val m-blue" id="e_total_ml">—</div><div class="m-unit">ml/day</div><div class="m-label">ปริมาณรวม</div></div>
+            <div class="metric"><div class="m-val m-teal" id="e_ml_kg">—</div><div class="m-unit">ml/kg/day</div><div class="m-label">ต่อน้ำหนัก</div></div>
+            <div class="metric"><div class="m-val m-amber" id="e_cal">—</div><div class="m-unit">kcal/kg/day</div><div class="m-label">แคลลอรี</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="card-head amber">สถานะ Feeding</div>
+        <div class="card-body" id="e_status_box">
+          <div style="color:var(--muted);font-size:.8rem">กรอกข้อมูลเพื่อดูสถานะ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head gray">📚 หลักการเพิ่มนม (Advancing Feeds)</div>
+    <div class="card-body" style="font-size:.8rem;line-height:1.8;color:var(--muted)">
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:.4rem .75rem;align-items:start">
+        <span style="color:var(--teal);font-weight:700">①</span><span><strong style="color:var(--text)">Trophic feeding</strong> ≤ 20 ml/kg/day — เพื่อ Gut priming เป็นหลัก ไม่ใช่แหล่งแคลลอรีหลัก</span>
+        <span style="color:var(--teal);font-weight:700">②</span><span><strong style="color:var(--text)">เพิ่มทีละน้อย</strong> 10–20 ml/kg/day ทุก 24–48 ชั่วโมง สังเกต Residual, ท้องอืด, อาเจียน</span>
+        <span style="color:var(--teal);font-weight:700">③</span><span><strong style="color:var(--text)">Total fluid คงที่</strong> เมื่อเพิ่มนม ต้องลด Rate TPN ตามปริมาณที่เพิ่ม</span>
+        <span style="color:var(--teal);font-weight:700">④</span><span><strong style="color:var(--text)">Full enteral</strong> เมื่อได้ 120–150 ml/kg/day ทนได้ → พิจารณาหยุด TPN</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: COMBINED
+═══════════════════════════════════ -->
+<div class="page" id="page-combined">
+  <div class="page-title">รวม TPN + Enteral</div>
+  <div class="page-desc">Fluid balance และแคลลอรีรวมทั้งหมด</div>
+
+  <div class="card">
+    <div class="card-head teal">⚖️ Fluid Balance</div>
+    <div class="card-body">
+      <div style="margin-bottom:.5rem;font-size:.75rem;color:var(--muted);display:flex;justify-content:space-between">
+        <span>TPN: <span id="c_tpn_ml" style="color:var(--blue);font-family:'DM Mono',monospace">—</span> ml/kg/day</span>
+        <span>Enteral: <span id="c_ent_ml" style="color:var(--teal);font-family:'DM Mono',monospace">—</span> ml/kg/day</span>
+        <span>รวม: <span id="c_total_ml" style="color:var(--text);font-family:'DM Mono',monospace;font-weight:600">—</span> ml/kg/day</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-seg" id="bar_tpn" style="background:var(--blue);width:0%"></div>
+        <div class="bar-seg" id="bar_ent" style="background:var(--teal);width:0%"></div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:.4rem;font-size:.7rem;color:var(--muted)">
+        <span><span style="color:var(--blue)">■</span> TPN</span>
+        <span><span style="color:var(--teal)">■</span> Enteral</span>
+        <span style="margin-left:auto" id="c_fluid_badge"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="metric-grid" style="margin-bottom:1rem">
+    <div class="metric"><div class="m-val m-blue" id="c_tpn_cal">—</div><div class="m-unit">kcal/kg/day</div><div class="m-label">จาก TPN</div></div>
+    <div class="metric"><div class="m-val m-teal" id="c_ent_cal">—</div><div class="m-unit">kcal/kg/day</div><div class="m-label">จาก Enteral</div></div>
+    <div class="grand-card" style="text-align:left;padding:.75rem 1rem">
+      <div style="font-size:.7rem;color:var(--muted)">รวมทั้งหมด</div>
+      <div class="grand-val" id="c_grand_cal" style="font-size:2rem">—</div>
+      <div class="grand-unit">kcal/kg/day</div>
+      <span class="grand-badge" id="c_grand_badge">—</span>
+    </div>
+  </div>
+
+  <div class="alert info" id="c_advice">
+    <span>💡</span>
+    <span>กรอกข้อมูล TPN และ Enteral ก่อนเพื่อดูคำแนะนำ</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: LAB INPUT
+═══════════════════════════════════ -->
+<div class="page" id="page-lab">
+  <div class="page-title">กรอกค่า Lab</div>
+  <div class="page-desc">กรอกค่า Lab ของผู้ป่วย ระบบจะแปลผลทันทีและแนะนำการปรับ TPN</div>
+
+  <div class="card">
+    <div class="card-head teal">🧂 เกลือแร่ & กรด-ด่าง</div>
+    <div style="padding:.25rem 0" id="lab_electrolyte"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head amber">🫁 ตับ & Bilirubin</div>
+    <div style="padding:.25rem 0" id="lab_liver"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head blue">🩸 โภชนาการ & ไต & Hematology</div>
+    <div style="padding:.25rem 0" id="lab_nutrition"></div>
+  </div>
+
+  <div style="display:flex;gap:.75rem;margin-top:.5rem">
+    <button class="btn btn-primary" onclick="nav('labresult',document.querySelector('[onclick*=labresult]'))">ดูผลการแปล Lab →</button>
+    <button class="btn btn-ghost" onclick="clearLabs()">ล้างค่าทั้งหมด</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: LAB RESULT
+═══════════════════════════════════ -->
+<div class="page" id="page-labresult">
+  <div class="page-title">ผลการแปล Lab</div>
+  <div class="page-desc">ผลการวิเคราะห์และคำแนะนำการปรับ TPN</div>
+  <div id="lab_result_area"><div class="alert info"><span>💡</span><span>ไปที่หน้า "กรอก Lab" เพื่อกรอกค่าก่อน</span></div></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: REPORT
+═══════════════════════════════════ -->
+<div class="page" id="page-report">
+  <div class="page-title">สรุปรายงาน</div>
+  <div class="page-desc">รายงานรวมสำหรับบันทึกหรือรายงานช่วงเวร</div>
+  <div id="report_area"></div>
+  <div style="display:flex;gap:.75rem;margin-top:1rem">
+    <button class="btn btn-primary" onclick="generateReport()">สร้างรายงานใหม่</button>
+    <button class="btn btn-outline" onclick="copyReport()">คัดลอกข้อความ</button>
+    <button class="btn btn-ghost" onclick="window.print()">พิมพ์</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: BLOOD GAS
+═══════════════════════════════════ -->
+<div class="page" id="page-bloodgas">
+  <div class="page-title">Blood Gas Interpreter</div>
+  <div class="page-desc">กรอกค่า Blood Gas เพื่อแปลผลและจำแนกชนิด Acid-Base disorder</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head teal">🫧 กรอกค่า Blood Gas</div>
+      <div class="card-body">
+        <div class="field"><label>pH</label><input type="number" id="bg_ph" placeholder="7.35–7.45" step="0.01" oninput="interpretBG()"></div>
+        <div class="field"><label>pCO2 (mmHg)</label><input type="number" id="bg_pco2" placeholder="35–45" step="0.5" oninput="interpretBG()"></div>
+        <div class="field"><label>pO2 (mmHg)</label><input type="number" id="bg_po2" placeholder="50–80 (preterm)" step="1" oninput="interpretBG()"></div>
+        <div class="field"><label>HCO3 (mmol/L)</label><input type="number" id="bg_hco3" placeholder="22–26" step="0.5" oninput="interpretBG()"></div>
+        <div class="field"><label>Base Excess (BE)</label><input type="number" id="bg_be" placeholder="-3 ถึง +3" step="0.5" oninput="interpretBG()"></div>
+        <div class="field"><label>SpO2 (%)</label><input type="number" id="bg_spo2" placeholder="90–95 (preterm)" step="1" oninput="interpretBG()"></div>
+        <div class="field"><label>FiO2 (%)</label><input type="number" id="bg_fio2" placeholder="21–100" step="1" oninput="interpretBG()"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head purple">🎯 การวินิจฉัย Acid-Base</div>
+        <div class="card-body" id="bg_diagnosis">
+          <div style="color:var(--muted);font-size:.8rem">กรอก pH และ pCO2 เพื่อดูผล</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head blue">💨 การประเมิน Oxygenation</div>
+        <div class="card-body" id="bg_oxy">
+          <div style="color:var(--muted);font-size:.8rem">กรอก pO2 และ FiO2 เพื่อดูผล</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="bg_guide_card">
+    <div class="card-head gray">📚 แนวทางการแปลผล Blood Gas ใน Preterm</div>
+    <div class="card-body" style="font-size:.8rem;line-height:1.8;color:var(--muted)">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem 1.5rem">
+        <div><strong style="color:var(--text)">pH ปกติ Preterm</strong> 7.30–7.45 (ยอมรับ 7.25–7.40 ถ้า stable)</div>
+        <div><strong style="color:var(--text)">pCO2 เป้า</strong> 45–55 mmHg (permissive hypercapnia)</div>
+        <div><strong style="color:var(--text)">pO2 เป้า</strong> 50–80 mmHg, SpO2 90–95%</div>
+        <div><strong style="color:var(--text)">BE &lt; -5</strong> พิจารณา NaHCO3 ถ้า metabolic</div>
+        <div><strong style="color:var(--text)">P/F ratio</strong> = pO2 ÷ FiO2 (ปกติ &gt;300)</div>
+        <div><strong style="color:var(--text)">a/A ratio</strong> = pO2 ÷ PAO2 (ปกติ &gt;0.75)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: CBC & SEPSIS
+═══════════════════════════════════ -->
+<div class="page" id="page-cbc">
+  <div class="page-title">CBC & Sepsis Markers</div>
+  <div class="page-desc">แปลผล CBC, Differential count, CRP, PCT และประเมินความเสี่ยง Neonatal Sepsis</div>
+
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <div class="card-head red">🩸 CBC</div>
+        <div class="card-body">
+          <div class="field"><label>WBC (×10³/µL)</label><input type="number" id="cb_wbc" placeholder="5–30 (preterm)" step="0.1" oninput="interpretCBC()"></div>
+          <div class="field"><label>Neutrophil (×10³/µL)</label><input type="number" id="cb_neut" placeholder="ANC เป้า >1.5" step="0.1" oninput="interpretCBC()"></div>
+          <div class="field"><label>Band (×10³/µL)</label><input type="number" id="cb_band" placeholder="I:T ratio ถ้ามี" step="0.1" oninput="interpretCBC()"></div>
+          <div class="field"><label>Hb (g/dL)</label><input type="number" id="cb_hb" placeholder="Preterm 12–20" step="0.1" oninput="interpretCBC()"></div>
+          <div class="field"><label>Hct (%)</label><input type="number" id="cb_hct" placeholder="36–65" step="0.5" oninput="interpretCBC()"></div>
+          <div class="field"><label>Platelet (×10³/µL)</label><input type="number" id="cb_plt" placeholder="150–400" step="1" oninput="interpretCBC()"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head amber">🦠 Sepsis Markers</div>
+        <div class="card-body">
+          <div class="field"><label>CRP (mg/L)</label><input type="number" id="cb_crp" placeholder="ปกติ <10" step="0.1" oninput="interpretCBC()"></div>
+          <div class="field"><label>PCT (ng/mL)</label><input type="number" id="cb_pct" placeholder="ปกติ <0.5" step="0.01" oninput="interpretCBC()"></div>
+          <div class="field"><label>ชั่วโมงหลังเกิด (hr)</label><input type="number" id="cb_age" placeholder="เพื่อแปล PCT" step="1" oninput="interpretCBC()"></div>
+          <div style="font-size:.73rem;color:var(--muted);margin-top:.25rem;line-height:1.5">
+            PCT สูงสุด physiologically ที่ 24–48 hr หลังเกิด — ต้องแปลตามอายุ
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="card-head purple">📊 ผลการประเมิน Sepsis</div>
+        <div class="card-body" id="cbc_result">
+          <div style="color:var(--muted);font-size:.8rem">กรอกค่าเพื่อดูผล</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head gray">📚 Neonatal Sepsis — เกณฑ์การแปล</div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;font-size:.78rem">
+        <div style="background:var(--red-bg);border:1px solid rgba(204,48,48,.2);border-radius:var(--r-sm);padding:.6rem .75rem">
+          <div style="font-weight:700;color:var(--red);margin-bottom:.35rem">WBC ผิดปกติ</div>
+          <div style="color:var(--muted);line-height:1.6">&lt;5 หรือ &gt;30 ×10³/µL<br>ANC &lt;1.5 = Neutropenia<br>I:T ratio &gt;0.2 = สงสัย Sepsis</div>
+        </div>
+        <div style="background:var(--amber-bg);border:1px solid rgba(184,112,16,.2);border-radius:var(--r-sm);padding:.6rem .75rem">
+          <div style="font-weight:700;color:var(--amber);margin-bottom:.35rem">CRP</div>
+          <div style="color:var(--muted);line-height:1.6">&lt;10 ปกติ<br>10–50 เฝ้าระวัง<br>&gt;50 สงสัย Sepsis<br>Serial CRP ดีกว่า single</div>
+        </div>
+        <div style="background:var(--purple-bg);border:1px solid rgba(112,64,192,.2);border-radius:var(--r-sm);padding:.6rem .75rem">
+          <div style="font-weight:700;color:var(--purple);margin-bottom:.35rem">PCT</div>
+          <div style="color:var(--muted);line-height:1.6">&lt;24hr: ปกติสูงได้ถึง 2<br>24–48hr: &lt;2 ปกติ<br>&gt;48hr: &lt;0.5 ปกติ<br>&gt;2 = สงสัย Sepsis</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: GLUCOSE
+═══════════════════════════════════ -->
+<div class="page" id="page-glucose">
+  <div class="page-title">Glucose & Insulin — Hypoglycemia Work-up</div>
+  <div class="page-desc">ประเมินภาวะน้ำตาลต่ำ คำนวณ GIR เป้าหมาย และแปลผล Critical sample</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head amber">🍬 ค่า Glucose & Critical Sample</div>
+      <div class="card-body">
+        <div class="field"><label>Glucose (mg/dL) — ณ ขณะ Hypoglycemia</label><input type="number" id="gl_gluc" placeholder="ปกติ >45 ใน neonate" step="1" oninput="interpretGlucose()"></div>
+        <div class="field"><label>Insulin (µU/mL)</label><input type="number" id="gl_ins" placeholder="<2 ถ้า Hypoglycemic" step="0.1" oninput="interpretGlucose()"></div>
+        <div class="field"><label>Cortisol (µg/dL)</label><input type="number" id="gl_cort" placeholder=">18 ถ้าตอบสนองดี" step="0.1" oninput="interpretGlucose()"></div>
+        <div class="field"><label>GH (ng/mL)</label><input type="number" id="gl_gh" placeholder=">7 ถ้าตอบสนองดี" step="0.1" oninput="interpretGlucose()"></div>
+        <div class="field"><label>Ketone / Beta-OHB (mmol/L)</label><input type="number" id="gl_ketone" placeholder="ปกติ >2 ถ้า fasting" step="0.1" oninput="interpretGlucose()"></div>
+        <div class="field"><label>Lactate (mmol/L)</label><input type="number" id="gl_lactate" placeholder="ปกติ <2.0" step="0.1" oninput="interpretGlucose()"></div>
+        <div class="field"><label>Ammonia (µmol/L)</label><input type="number" id="gl_nh3" placeholder="ปกติ <50" step="1" oninput="interpretGlucose()"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head teal">⚡ คำนวณ GIR เป้าหมาย</div>
+        <div class="card-body">
+          <div class="field"><label>น้ำหนัก (kg)</label><input type="number" id="gl_bw" placeholder="1.711" step="0.001" oninput="calcGIRTarget()"></div>
+          <div class="field"><label>GIR เป้า (mg/kg/min)</label>
+            <select id="gl_gir_target" onchange="calcGIRTarget()">
+              <option value="6">6 mg/kg/min (เริ่มต้น)</option>
+              <option value="8">8 mg/kg/min</option>
+              <option value="10" selected>10 mg/kg/min (ปกติ)</option>
+              <option value="12">12 mg/kg/min</option>
+              <option value="14">14 mg/kg/min (สูงสุดปกติ)</option>
+              <option value="20">20 mg/kg/min (Hyperinsulinism)</option>
+            </select>
+          </div>
+          <div class="field"><label>%Dextrose ที่ต้องการ</label>
+            <select id="gl_dex_pct" onchange="calcGIRTarget()">
+              <option value="10">10%</option>
+              <option value="12.5" selected>12.5%</option>
+              <option value="15">15%</option>
+              <option value="20">20%</option>
+              <option value="25">25% (Central line เท่านั้น)</option>
+            </select>
+          </div>
+          <hr class="divider">
+          <div id="gir_target_result" style="font-family:'DM Mono',monospace;font-size:.82rem;color:var(--muted)">กรอกข้อมูลเพื่อคำนวณ</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head red">🔍 ผลการแปล Critical Sample</div>
+        <div class="card-body" id="glucose_result">
+          <div style="color:var(--muted);font-size:.8rem">กรอกค่า Glucose และ Critical sample เพื่อดูผล</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head gray">📚 เกณฑ์ Hypoglycemia & แนวทาง</div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;font-size:.78rem">
+        <div>
+          <div style="font-weight:600;color:var(--text);margin-bottom:.5rem">เกณฑ์ Hypoglycemia</div>
+          <div style="line-height:2;color:var(--muted)">
+            ≤ 24 hr: Glucose &lt;40 mg/dL → รักษา<br>
+            &gt; 24 hr: Glucose &lt;45 mg/dL → รักษา<br>
+            Symptomatic: รักษาทันทีไม่ว่าระดับใด<br>
+            เป้าหมาย: &gt;50 mg/dL (ทั่วไป), &gt;70 (Hyperinsulinism)
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;color:var(--text);margin-bottom:.5rem">แปล Insulin:Glucose ratio</div>
+          <div style="line-height:2;color:var(--muted)">
+            &gt;0.3 = Hyperinsulinism (Insulin µU/mL ÷ Glucose mg/dL)<br>
+            Ketone ต่ำ + Insulin สูง = Hyperinsulinism<br>
+            Ketone สูง + Cortisol ต่ำ = Hypopituitarism/CAH<br>
+            Lactate สูง = Metabolic disease
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: THYROID
+═══════════════════════════════════ -->
+<div class="page" id="page-thyroid">
+  <div class="page-title">Thyroid — Newborn Screening</div>
+  <div class="page-desc">แปลผล Thyroid function test และ Newborn screening สำหรับทารก NICU</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head teal">🦋 กรอกค่า Thyroid</div>
+      <div class="card-body">
+        <div class="field"><label>TSH (mU/L)</label><input type="number" id="th_tsh" placeholder="ดูตามอายุ" step="0.1" oninput="interpretThyroid()"></div>
+        <div class="field"><label>Free T4 / fT4 (ng/dL)</label><input type="number" id="th_ft4" placeholder="0.8–2.0" step="0.01" oninput="interpretThyroid()"></div>
+        <div class="field"><label>Total T4 / T4 (µg/dL)</label><input type="number" id="th_t4" placeholder="5–15 (term)" step="0.1" oninput="interpretThyroid()"></div>
+        <div class="field"><label>T3 (ng/dL)</label><input type="number" id="th_t3" placeholder="100–200" step="1" oninput="interpretThyroid()"></div>
+        <div class="field"><label>อายุทารก (วัน)</label><input type="number" id="th_age" placeholder="DOL เพื่อแปล TSH" step="1" oninput="interpretThyroid()"></div>
+        <div class="field"><label>GA (สัปดาห์)</label><input type="number" id="th_ga" placeholder="32" step="1" oninput="interpretThyroid()"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head purple">📊 ผลการแปล</div>
+        <div class="card-body" id="thyroid_result">
+          <div style="color:var(--muted);font-size:.8rem">กรอกค่า TSH และ fT4 เพื่อดูผล</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head blue">🔄 Sick Euthyroid Syndrome</div>
+        <div class="card-body" style="font-size:.78rem;color:var(--muted);line-height:1.7">
+          ทารก critically ill มักมี T3 ต่ำ, T4 ต่ำ, TSH ปกติหรือต่ำ<br>
+          → ไม่จำเป็นต้องรักษา ค่าจะกลับมาปกติเมื่อหายป่วย<br>
+          <span style="color:var(--text);font-weight:600">แยกจาก Hypothyroidism จริงด้วย:</span><br>
+          Hypothyroidism: TSH สูง + fT4 ต่ำ → รักษา<br>
+          Transient: TSH สูงชั่วคราว fT4 ปกติ → ติดตาม
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head gray">📚 ค่าอ้างอิง TSH & T4 ตามอายุ (Preterm vs Term)</div>
+    <div class="card-body">
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+          <thead><tr style="background:var(--surface2)">
+            <th style="padding:.4rem .75rem;text-align:left;border-bottom:1px solid var(--border)">อายุ</th>
+            <th style="padding:.4rem .75rem;text-align:center;border-bottom:1px solid var(--border)">TSH (mU/L)</th>
+            <th style="padding:.4rem .75rem;text-align:center;border-bottom:1px solid var(--border)">fT4 (ng/dL)</th>
+            <th style="padding:.4rem .75rem;text-align:center;border-bottom:1px solid var(--border)">หมายเหตุ</th>
+          </tr></thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:.4rem .75rem;color:var(--muted)">1–3 วัน (TSH surge)</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">1–39</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">1.0–3.5</td><td style="padding:.4rem .75rem;color:var(--muted);font-size:.72rem">TSH surge หลังคลอด — ปกติ</td></tr>
+            <tr style="border-bottom:1px solid var(--border);background:var(--surface2)"><td style="padding:.4rem .75rem;color:var(--muted)">1–4 สัปดาห์ (Term)</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">0.5–10</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">0.9–2.2</td><td style="padding:.4rem .75rem;color:var(--muted);font-size:.72rem">NBS cutoff: TSH >25 → ส่งยืนยัน</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:.4rem .75rem;color:var(--muted)">Preterm &lt;32 wk</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">0.5–7</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">0.5–1.5</td><td style="padding:.4rem .75rem;color:var(--muted);font-size:.72rem">ต่ำกว่า term — อาจเป็น Transient</td></tr>
+            <tr><td style="padding:.4rem .75rem;color:var(--muted)">1–12 เดือน</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">0.5–6</td><td style="padding:.4rem .75rem;text-align:center;font-family:'DM Mono',monospace">0.8–2.0</td><td style="padding:.4rem .75rem;color:var(--muted);font-size:.72rem">ค่าเริ่มใกล้เคียงผู้ใหญ่</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PAGE: IV FLUID
+═══════════════════════════════════ -->
+<div class="page" id="page-fluid">
+  <div class="page-title">สารน้ำปกติ — IV Fluid Calculator</div>
+  <div class="page-desc">คำนวณ Maintenance, Deficit replacement และ Bolus สำหรับทารกและเด็ก</div>
+
+  <!-- Patient type toggle -->
+  <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap">
+    <button class="btn btn-primary" id="ft_neo" onclick="setFluidType('neo')">👶 Neonate / NICU</button>
+    <button class="btn btn-ghost"   id="ft_ped" onclick="setFluidType('ped')">🧒 Pediatric</button>
+  </div>
+
+  <!-- ── SECTION A: MAINTENANCE ── -->
+  <div class="card">
+    <div class="card-head teal">① Maintenance Fluid</div>
+    <div class="card-body">
+      <div class="grid2">
+        <!-- Input -->
+        <div>
+          <div class="field"><label>น้ำหนัก (kg)</label><input type="number" id="fl_bw" placeholder="1.711" step="0.001" oninput="calcFluid()"></div>
+          <div class="field" id="fl_dol_row">
+            <label>DOL (Days of Life) <span style="color:var(--dim)">— สำหรับ Neonate</span></label>
+            <input type="number" id="fl_dol" placeholder="1–7..." step="1" oninput="calcFluid()">
+          </div>
+          <div class="field" id="fl_condition_row">
+            <label>ภาวะที่ปรับ Fluid</label>
+            <select id="fl_condition" onchange="calcFluid()">
+              <option value="1.0">ปกติ</option>
+              <option value="1.2">Radiant warmer (+20%)</option>
+              <option value="1.3">Phototherapy (+30%)</option>
+              <option value="0.8">Humidified incubator (−20%)</option>
+              <option value="1.1">Fever (+10%/°C above 38)</option>
+              <option value="0.7">Renal failure (restrict −30%)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ชนิดสารน้ำ Maintenance</label>
+            <select id="fl_type" onchange="calcFluid()">
+              <option value="d10w">D10W</option>
+              <option value="d5nss025">D5N/4 (0.2% NaCl)</option>
+              <option value="d5nss05" selected>D5½NSS (0.45% NaCl)</option>
+              <option value="d5nss">D5NSS (0.9% NaCl)</option>
+              <option value="nss">NSS (0.9% NaCl)</option>
+              <option value="rl">Ringer's Lactate</option>
+              <option value="d10nss025">D10N/4</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Maintenance result -->
+        <div>
+          <div id="fl_maint_target" style="font-size:.75rem;color:var(--muted);background:var(--surface2);border-radius:var(--r-sm);padding:.6rem .85rem;margin-bottom:.75rem;line-height:1.8"></div>
+          <div class="metric-grid">
+            <div class="metric">
+              <div class="m-val m-teal" id="fl_ml_day">—</div>
+              <div class="m-unit">ml/day</div>
+              <div class="m-label">Volume/day</div>
+            </div>
+            <div class="metric">
+              <div class="m-val m-blue" id="fl_ml_kg">—</div>
+              <div class="m-unit">ml/kg/day</div>
+              <div class="m-label">ต่อน้ำหนัก</div>
+            </div>
+            <div class="metric">
+              <div class="m-val m-amber" id="fl_rate">—</div>
+              <div class="m-unit">ml/hr</div>
+              <div class="m-label">Rate IV</div>
+            </div>
+          </div>
+          <div id="fl_gir_box" style="margin-top:.6rem;font-size:.78rem;font-family:'DM Mono',monospace;color:var(--muted)"></div>
+          <div id="fl_electrolyte_box" style="margin-top:.5rem;font-size:.78rem;color:var(--muted);line-height:1.6"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION B: DEFICIT ── -->
+  <div class="card">
+    <div class="card-head amber">② Deficit Replacement (Dehydration)</div>
+    <div class="card-body">
+      <div class="grid2">
+        <div>
+          <div class="field"><label>น้ำหนักปัจจุบัน (kg)</label><input type="number" id="def_current" placeholder="เช่น 8.5" step="0.01" oninput="calcDeficit()"></div>
+          <div class="field"><label>ระดับการขาดน้ำ</label>
+            <select id="def_level" onchange="calcDeficit()">
+              <option value="0.05">Mild 5% (ปาก/ตาแห้งเล็กน้อย)</option>
+              <option value="0.10" selected>Moderate 10% (ตาโหล ร้องไม่มีน้ำตา)</option>
+              <option value="0.15">Severe 15% (ช็อก มือเท้าเย็น ไม่ฉี่)</option>
+            </select>
+          </div>
+          <div class="field"><label>ระยะเวลาทดแทน</label>
+            <select id="def_time" onchange="calcDeficit()">
+              <option value="24">24 ชั่วโมง (Isotonic — ให้ทั้งหมดใน 24 hr)</option>
+              <option value="48" selected>48 ชั่วโมง (Hypo/Hypernatremia — แก้ช้า)</option>
+              <option value="8">8 ชั่วโมง (50% แรก แล้วค่อย 25%+25%)</option>
+            </select>
+          </div>
+          <div class="field"><label>ชนิดสารน้ำที่ใช้ทดแทน</label>
+            <select id="def_fluid" onchange="calcDeficit()">
+              <option value="nss" selected>NSS 0.9% (isotonic dehydration)</option>
+              <option value="d5nss05">D5½NSS (hyponatremia)</option>
+              <option value="d5nss">D5NSS (maintenance + deficit)</option>
+              <option value="rl">Ringer's Lactate</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div id="def_result" style="color:var(--muted);font-size:.82rem">กรอกน้ำหนักและระดับการขาดน้ำ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION C: BOLUS ── -->
+  <div class="card">
+    <div class="card-head red">③ Bolus / Resuscitation Fluid</div>
+    <div class="card-body">
+      <div class="grid2">
+        <div>
+          <div class="field"><label>น้ำหนัก (kg)</label><input type="number" id="bol_bw" placeholder="เช่น 1.7" step="0.001" oninput="calcBolus()"></div>
+          <div class="field"><label>ข้อบ่งชี้</label>
+            <select id="bol_indication" onchange="calcBolus()">
+              <option value="10">Septic shock / Neonatal shock (10 ml/kg)</option>
+              <option value="20" selected>Hypovolemia / Dehydration shock (20 ml/kg)</option>
+              <option value="10_neo">Preterm — ระวัง IVH ให้ 10 ml/kg ช้าๆ</option>
+              <option value="5">Conservative preterm (5 ml/kg)</option>
+            </select>
+          </div>
+          <div class="field"><label>ชนิดสารน้ำ Bolus</label>
+            <select id="bol_fluid" onchange="calcBolus()">
+              <option value="nss" selected>NSS 0.9% (first choice)</option>
+              <option value="rl">Ringer's Lactate</option>
+              <option value="albumin">Albumin 5%</option>
+              <option value="prc">pRBC (10 ml/kg)</option>
+            </select>
+          </div>
+          <div class="field"><label>ให้ใน (นาที)</label>
+            <select id="bol_time" onchange="calcBolus()">
+              <option value="5">5 นาที (Arrest / Severe shock)</option>
+              <option value="10" selected>10 นาที (Moderate shock)</option>
+              <option value="20">20–30 นาที (Preterm conservative)</option>
+              <option value="60">60 นาที (Albumin / mild)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div id="bol_result" style="color:var(--muted);font-size:.82rem">กรอกข้อมูลเพื่อคำนวณ Bolus</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION D: TOTAL FLUID SUMMARY ── -->
+  <div class="card" id="fl_summary_card">
+    <div class="card-head purple">④ สรุป Total Fluid (Maintenance + Ongoing loss + Deficit)</div>
+    <div class="card-body">
+      <div class="grid3" id="fl_summary_grid">
+        <div class="metric"><div class="m-val m-teal" id="sum_maint">—</div><div class="m-unit">ml/day</div><div class="m-label">Maintenance</div></div>
+        <div class="metric"><div class="m-val m-amber" id="sum_deficit">—</div><div class="m-unit">ml/day</div><div class="m-label">Deficit/day</div></div>
+        <div class="metric"><div class="m-val m-purple" id="sum_total">—</div><div class="m-unit">ml/day</div><div class="m-label">รวมทั้งหมด</div></div>
+      </div>
+      <div style="margin-top:.75rem">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:.3rem;font-size:.75rem;color:var(--muted)">
+          <span>0</span>
+          <div style="flex:1;background:var(--bg);border-radius:4px;height:10px;overflow:hidden;display:flex">
+            <div id="bar_maint2" style="height:100%;background:var(--teal);transition:width .4s"></div>
+            <div id="bar_def2"   style="height:100%;background:var(--amber);transition:width .4s"></div>
+          </div>
+          <span id="sum_total_ml" style="min-width:60px;text-align:right;font-family:'DM Mono',monospace">— ml/day</span>
+        </div>
+        <div style="display:flex;gap:12px;font-size:.7rem;color:var(--muted)">
+          <span><span style="color:var(--teal)">■</span> Maintenance</span>
+          <span><span style="color:var(--amber)">■</span> Deficit/day</span>
+        </div>
+      </div>
+      <div id="fl_rate_final" style="margin-top:.75rem;font-size:.82rem;font-family:'DM Mono',monospace;color:var(--muted)"></div>
+    </div>
+  </div>
+
+  <!-- ── REFERENCE TABLE ── -->
+  <div class="card">
+    <div class="card-head gray">📚 Fluid Requirement อ้างอิง</div>
+    <div class="card-body">
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+          <thead><tr style="background:var(--surface2)">
+            <th style="padding:.4rem .75rem;text-align:left;border-bottom:1px solid var(--border)">กลุ่ม</th>
+            <th style="padding:.4rem .75rem;text-align:center;border-bottom:1px solid var(--border)">ml/kg/day</th>
+            <th style="padding:.4rem .75rem;text-align:left;border-bottom:1px solid var(--border)">หมายเหตุ</th>
+          </tr></thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:.35rem .75rem;color:var(--muted)">Preterm DOL 1</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace;color:var(--teal)">60–80</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem">เริ่มต้น เพิ่มทีละ 20 ml/kg/day</td></tr>
+            <tr style="border-bottom:1px solid var(--border);background:var(--surface2)"><td style="padding:.35rem .75rem;color:var(--muted)">Preterm DOL 2</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace;color:var(--teal)">80–100</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem"></td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:.35rem .75rem;color:var(--muted)">Preterm DOL 3–7</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace;color:var(--teal)">100–150</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem">ปรับตาม weight loss/gain</td></tr>
+            <tr style="border-bottom:1px solid var(--border);background:var(--surface2)"><td style="padding:.35rem .75rem;color:var(--muted)">Term Newborn DOL 1–2</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace">60–80</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem"></td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:.35rem .75rem;color:var(--muted)">Term Newborn DOL 3–7</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace">100–150</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem"></td></tr>
+            <tr style="border-bottom:1px solid var(--border);background:var(--surface2)"><td style="padding:.35rem .75rem;color:var(--muted)">Holliday-Segar ≤10 kg</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace">100 ml/kg/day</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem">4 ml/kg/hr</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:.35rem .75rem;color:var(--muted)">Holliday-Segar 10–20 kg</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace">1000 + 50×(kg−10)</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem">ml/day</td></tr>
+            <tr><td style="padding:.35rem .75rem;color:var(--muted)">Holliday-Segar >20 kg</td><td style="padding:.35rem .75rem;text-align:center;font-family:'DM Mono',monospace">1500 + 20×(kg−20)</td><td style="padding:.35rem .75rem;color:var(--muted);font-size:.72rem">ml/day, max 2400</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <!-- ── SECTION E: IWL ── -->
+  <div class="card">
+    <div class="card-head blue">⑤ Insensible Water Loss (IWL)</div>
+    <div class="card-body">
+      <div class="grid2">
+        <div>
+          <div class="field"><label>น้ำหนัก (kg)</label><input type="number" id="iwl_bw" placeholder="1.711" step="0.001" oninput="calcIWL()"></div>
+          <div class="field"><label>GA (สัปดาห์)</label><input type="number" id="iwl_ga" placeholder="32" step="1" oninput="calcIWL()"></div>
+          <div class="field"><label>DOL</label><input type="number" id="iwl_dol" placeholder="1" step="1" oninput="calcIWL()"></div>
+          <div class="field"><label>สภาพแวดล้อม</label>
+            <select id="iwl_env" onchange="calcIWL()">
+              <option value="0">Humidified incubator ≥80% RH (ลด IWL 50–70%)</option>
+              <option value="1" selected>Incubator ปกติ 60–70% RH</option>
+              <option value="2">Radiant warmer</option>
+              <option value="3">Radiant warmer + Phototherapy</option>
+            </select>
+          </div>
+          <div class="field"><label>Phototherapy (เพิ่มเติม)</label>
+            <select id="iwl_photo" onchange="calcIWL()">
+              <option value="0" selected>ไม่ได้รับ</option>
+              <option value="1">Single phototherapy (+10–20%)</option>
+              <option value="2">Double phototherapy (+20–40%)</option>
+            </select>
+          </div>
+        </div>
+        <div id="iwl_result"><div style="color:var(--muted);font-size:.8rem">กรอกน้ำหนักและ GA เพื่อคำนวณ IWL</div></div>
+      </div>
+      <div style="margin-top:.75rem;background:var(--surface2);border-radius:var(--r-sm);padding:.65rem .9rem;font-size:.77rem;color:var(--muted);line-height:1.8">
+        <strong style="color:var(--text)">IWL อ้างอิง Preterm (Incubator ปกติ):</strong><br>
+        GA &lt;28 wk: 60–100 ml/kg/day | GA 28–32 wk: 30–60 | GA &gt;32 wk: 20–30 | Term: 15–20<br>
+        Radiant warmer เพิ่ม ~50% | Humidified ≥80% RH ลด IWL ได้ <strong style="color:var(--teal)">50–70%</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION F: UO ── -->
+  <div class="card">
+    <div class="card-head teal">⑥ Urine Output & Fluid Balance</div>
+    <div class="card-body">
+      <div class="grid2">
+        <div>
+          <div class="field"><label>น้ำหนัก (kg)</label><input type="number" id="uo_bw" placeholder="1.711" step="0.001" oninput="calcUO()"></div>
+          <div class="field"><label>ปริมาณปัสสาวะ (ml)</label><input type="number" id="uo_vol" placeholder="เช่น 24" step="0.5" oninput="calcUO()"></div>
+          <div class="field"><label>ช่วงเวลาที่วัด (ชั่วโมง)</label><input type="number" id="uo_hr" placeholder="เช่น 8" step="0.5" oninput="calcUO()"></div>
+          <div class="field"><label>Fluid intake รวม (ml) ในช่วงเดียวกัน</label><input type="number" id="uo_intake" placeholder="ไม่บังคับ" step="0.5" oninput="calcUO()"></div>
+        </div>
+        <div id="uo_result"><div style="color:var(--muted);font-size:.8rem">กรอกข้อมูลเพื่อคำนวณ UO</div></div>
+      </div>
+
+      <div style="margin-top:1rem">
+        <div style="font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem">Fluid Balance ต่อเวร (บันทึกเพิ่มเติม)</div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+            <thead><tr style="background:var(--surface2)">
+              <th style="padding:.35rem .6rem;text-align:left;border-bottom:1px solid var(--border)">เวร</th>
+              <th style="padding:.35rem .6rem;text-align:center;border-bottom:1px solid var(--border)">Intake (ml)</th>
+              <th style="padding:.35rem .6rem;text-align:center;border-bottom:1px solid var(--border)">Output (ml)</th>
+              <th style="padding:.35rem .6rem;text-align:center;border-bottom:1px solid var(--border)">Balance</th>
+            </tr></thead>
+            <tbody>
+              <tr><td style="padding:.3rem .6rem;color:var(--muted)">เช้า 07:00–15:00</td>
+                <td style="padding:.3rem .5rem"><input type="number" class="lab-inp" style="width:75px" id="sh_in_m" placeholder="—" oninput="calcShift()"></td>
+                <td style="padding:.3rem .5rem"><input type="number" class="lab-inp" style="width:75px" id="sh_out_m" placeholder="—" oninput="calcShift()"></td>
+                <td style="padding:.3rem .6rem;text-align:center;font-family:'DM Mono',monospace;font-size:.82rem" id="sh_bal_m">—</td></tr>
+              <tr style="background:var(--surface2)"><td style="padding:.3rem .6rem;color:var(--muted)">บ่าย 15:00–23:00</td>
+                <td style="padding:.3rem .5rem"><input type="number" class="lab-inp" style="width:75px" id="sh_in_e" placeholder="—" oninput="calcShift()"></td>
+                <td style="padding:.3rem .5rem"><input type="number" class="lab-inp" style="width:75px" id="sh_out_e" placeholder="—" oninput="calcShift()"></td>
+                <td style="padding:.3rem .6rem;text-align:center;font-family:'DM Mono',monospace;font-size:.82rem" id="sh_bal_e">—</td></tr>
+              <tr><td style="padding:.3rem .6rem;color:var(--muted)">ดึก 23:00–07:00</td>
+                <td style="padding:.3rem .5rem"><input type="number" class="lab-inp" style="width:75px" id="sh_in_n" placeholder="—" oninput="calcShift()"></td>
+                <td style="padding:.3rem .5rem"><input type="number" class="lab-inp" style="width:75px" id="sh_out_n" placeholder="—" oninput="calcShift()"></td>
+                <td style="padding:.3rem .6rem;text-align:center;font-family:'DM Mono',monospace;font-size:.82rem" id="sh_bal_n">—</td></tr>
+              <tr style="background:var(--teal-bg)">
+                <td style="padding:.35rem .6rem;font-weight:600;color:var(--teal)">รวม 24 ชม.</td>
+                <td style="padding:.35rem .6rem;text-align:center;font-family:'DM Mono',monospace;color:var(--blue);font-weight:600" id="sh_total_in">—</td>
+                <td style="padding:.35rem .6rem;text-align:center;font-family:'DM Mono',monospace;color:var(--amber);font-weight:600" id="sh_total_out">—</td>
+                <td style="padding:.35rem .6rem;text-align:center;font-family:'DM Mono',monospace;font-weight:600" id="sh_total_bal">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION G: ELECTROLYTE ── -->
+  <div class="card">
+    <div class="card-head amber">⑦ Electrolyte Replacement</div>
+    <div class="card-body">
+      <div class="field" style="max-width:220px"><label>น้ำหนัก (kg)</label><input type="number" id="el_bw" placeholder="1.711" step="0.001" oninput="calcAllElectrolyte()"></div>
+      <div style="display:flex;gap:.4rem;margin:.75rem 0;flex-wrap:wrap">
+        <button class="btn btn-primary" style="font-size:.72rem;padding:.3rem .8rem" id="el_tab_na" onclick="elTab('na')">Na</button>
+        <button class="btn btn-ghost"   style="font-size:.72rem;padding:.3rem .8rem" id="el_tab_k"  onclick="elTab('k')">K</button>
+        <button class="btn btn-ghost"   style="font-size:.72rem;padding:.3rem .8rem" id="el_tab_ca" onclick="elTab('ca')">Ca</button>
+        <button class="btn btn-ghost"   style="font-size:.72rem;padding:.3rem .8rem" id="el_tab_mg" onclick="elTab('mg')">Mg</button>
+        <button class="btn btn-ghost"   style="font-size:.72rem;padding:.3rem .8rem" id="el_tab_p"  onclick="elTab('p')">P / Phosphate</button>
+        <button class="btn btn-ghost"   style="font-size:.72rem;padding:.3rem .8rem" id="el_tab_bic" onclick="elTab('bic')">NaHCO₃</button>
+      </div>
+
+      <!-- Na panel -->
+      <div id="el_panel_na">
+        <div class="grid2">
+          <div>
+            <div class="field"><label>Na ปัจจุบัน (mmol/L)</label><input type="number" id="na_cur" placeholder="เช่น 128" step="0.1" oninput="calcNa()"></div>
+            <div class="field"><label>Na เป้าหมาย (mmol/L)</label><input type="number" id="na_tgt" value="135" step="0.1" oninput="calcNa()"></div>
+            <div class="field"><label>ระยะเวลาแก้ไข (ชั่วโมง)</label><input type="number" id="na_hr" value="24" step="1" oninput="calcNa()"></div>
+          </div>
+          <div id="na_result"><div style="color:var(--muted);font-size:.8rem">กรอกค่า Na เพื่อคำนวณ</div></div>
+        </div>
+        <div class="alert warn" style="margin-top:.5rem"><span>⚠</span><span>แก้ Na ไม่เกิน <strong>10–12 mmol/L/24hr</strong> (Hyponatremia) เสี่ยง osmotic demyelination | Hypernatremia: ไม่เกิน 10 mmol/L/24hr เสี่ยง cerebral edema</span></div>
+      </div>
+
+      <!-- K panel -->
+      <div id="el_panel_k" style="display:none">
+        <div class="grid2">
+          <div>
+            <div class="field"><label>K ปัจจุบัน (mmol/L)</label><input type="number" id="k_cur" placeholder="เช่น 2.8" step="0.1" oninput="calcK()"></div>
+            <div class="field"><label>K เป้าหมาย (mmol/L)</label><input type="number" id="k_tgt" value="3.5" step="0.1" oninput="calcK()"></div>
+            <div class="field"><label>ความเข้มข้น KCl ที่ใช้</label>
+              <select id="k_conc" onchange="calcK()">
+                <option value="0.3" selected>KCl 0.3 mEq/ml (dilute in NSS)</option>
+                <option value="0.1">KCl 0.1 mEq/ml (ใน IV fluid)</option>
+                <option value="2">KCl 2 mEq/ml (stock — ต้อง dilute)</option>
+              </select>
+            </div>
+          </div>
+          <div id="k_result"><div style="color:var(--muted);font-size:.8rem">กรอกค่า K เพื่อคำนวณ</div></div>
+        </div>
+        <div class="alert danger" style="margin-top:.5rem"><span>⚠</span><span>IV K ไม่เกิน <strong>0.5 mEq/kg/hr</strong> | ต้องมี cardiac monitor | K &gt;5.5: hold | ห้าม IV push KCl เด็ดขาด</span></div>
+      </div>
+
+      <!-- Ca panel -->
+      <div id="el_panel_ca" style="display:none">
+        <div class="grid2">
+          <div>
+            <div class="field"><label>Ca ปัจจุบัน (mg/dL)</label><input type="number" id="ca_cur" placeholder="เช่น 6.5" step="0.1" oninput="calcCa()"></div>
+            <div class="field"><label>ชนิด Ca ที่ใช้</label>
+              <select id="ca_form" onchange="calcCa()">
+                <option value="gluconate" selected>Ca gluconate 10% (9.3 mg Ca/ml)</option>
+                <option value="chloride">Ca chloride 10% (27.2 mg Ca/ml)</option>
+              </select>
+            </div>
+          </div>
+          <div id="ca_result"><div style="color:var(--muted);font-size:.8rem">กรอกค่า Ca เพื่อคำนวณ</div></div>
+        </div>
+        <div class="alert warn" style="margin-top:.5rem"><span>⚠</span><span>Ca gluconate IV: ให้ช้าๆ ไม่เกิน <strong>1 ml/min</strong>, monitor ECG | Ca chloride: เฉพาะ central line เท่านั้น เนื่องจาก vesicant</span></div>
+      </div>
+
+      <!-- Mg panel -->
+      <div id="el_panel_mg" style="display:none">
+        <div class="grid2">
+          <div>
+            <div class="field"><label>Mg ปัจจุบัน (mg/dL)</label><input type="number" id="mg_cur" placeholder="เช่น 1.0" step="0.1" oninput="calcMg()"></div>
+            <div class="field"><label>ชนิด MgSO4</label>
+              <select id="mg_form" onchange="calcMg()">
+                <option value="50" selected>MgSO4 50% (2 mEq/ml = 4 mmol/5ml)</option>
+                <option value="10">MgSO4 10% (0.8 mEq/ml)</option>
+              </select>
+            </div>
+          </div>
+          <div id="mg_result"><div style="color:var(--muted);font-size:.8rem">กรอกค่า Mg เพื่อคำนวณ</div></div>
+        </div>
+        <div class="alert warn" style="margin-top:.5rem"><span>⚠</span><span>ให้ MgSO4 ช้าๆ ไม่เกิน 1 mEq/kg/hr | ติดตาม respiratory depression | antidote: Ca gluconate</span></div>
+      </div>
+
+      <!-- P panel -->
+      <div id="el_panel_p" style="display:none">
+        <div class="grid2">
+          <div>
+            <div class="field"><label>Phosphorus ปัจจุบัน (mg/dL)</label><input type="number" id="p_cur" placeholder="เช่น 1.5" step="0.1" oninput="calcP()"></div>
+            <div class="field"><label>P เป้าหมาย (mg/dL)</label><input type="number" id="p_tgt" value="3.0" step="0.1" oninput="calcP()"></div>
+            <div class="field"><label>ชนิด P solution</label>
+              <select id="p_form" onchange="calcP()">
+                <option value="kpho" selected>KPO4 (3 mmol P/ml = 4.4 mEq K/ml)</option>
+                <option value="napho">NaPO4 (3 mmol P/ml = 4 mEq Na/ml)</option>
+              </select>
+            </div>
+          </div>
+          <div id="p_result"><div style="color:var(--muted);font-size:.8rem">กรอกค่า P เพื่อคำนวณ</div></div>
+        </div>
+        <div class="alert danger" style="margin-top:.5rem"><span>⚠</span><span><strong>Refeeding syndrome:</strong> P ต่ำ + K ต่ำ + Mg ต่ำ หลังเริ่มอาหาร → แก้ช้าๆ และ monitor closely | ให้ P ไม่เกิน 0.08 mmol/kg/hr</span></div>
+      </div>
+
+      <!-- NaHCO3 panel -->
+      <div id="el_panel_bic" style="display:none">
+        <div class="grid2">
+          <div>
+            <div class="field"><label>HCO3 / CO2 ปัจจุบัน (mmol/L)</label><input type="number" id="bic_cur" placeholder="เช่น 14" step="0.1" oninput="calcBicarb()"></div>
+            <div class="field"><label>HCO3 เป้าหมาย (mmol/L)</label><input type="number" id="bic_tgt" value="20" step="0.1" oninput="calcBicarb()"></div>
+            <div class="field"><label>Base Excess (BE) ถ้ามี</label><input type="number" id="bic_be" placeholder="เช่น -8" step="0.1" oninput="calcBicarb()"></div>
+            <div class="field"><label>ความเข้มข้น NaHCO3</label>
+              <select id="bic_conc" onchange="calcBicarb()">
+                <option value="0.5" selected>NaHCO3 4.2% (0.5 mEq/ml) — Neonatal</option>
+                <option value="1">NaHCO3 8.4% (1 mEq/ml) — ต้อง dilute 1:1 ใน neonate</option>
+              </select>
+            </div>
+          </div>
+          <div id="bic_result"><div style="color:var(--muted);font-size:.8rem">กรอกค่า HCO3 เพื่อคำนวณ</div></div>
+        </div>
+        <div class="alert warn" style="margin-top:.5rem"><span>⚠</span><span>ให้ได้เพียง <strong>50% ของปริมาณที่คำนวณ</strong> ก่อน แล้วตรวจ Blood gas ซ้ำ | Rate ไม่เกิน 1 mEq/kg/hr | ระวัง Hypernatremia + Hypocalcemia</span></div>
+      </div>
+
+    </div>
+  </div>
+</div><!-- end page-fluid -->
+// ─────────────────────────────────────
+//  NAV
+// ─────────────────────────────────────
+function nav(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'combined') updateCombined();
+  if (id === 'labresult') renderLabResult();
+  if (id === 'report') generateReport();
+}
+
+// ─────────────────────────────────────
+//  SYNC PATIENT DATA
+// ─────────────────────────────────────
+function syncCW() {
+  const v = document.getElementById('p_cw').value;
+  ['t_cw','e_cw','fl_bw','iwl_bw','uo_bw','el_bw','gl_bw','bol_bw'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value) el.value = v;
+  });
+  syncFromPatient();
+}
+
+function syncFromPatient() {
+  const bw   = parseFloat(document.getElementById('p_bw').value);
+  const cw   = parseFloat(document.getElementById('p_cw').value);
+  const ga   = parseFloat(document.getElementById('p_ga').value);
+  const dol  = parseFloat(document.getElementById('p_dol').value);
+  const pma  = parseFloat(document.getElementById('p_pma').value);
+  const ageHr= parseFloat(document.getElementById('p_age_hr').value);
+
+  // Auto-sync GA → IWL
+  if (!isNaN(ga)) { const el = document.getElementById('iwl_ga'); if (el && !el.value) el.value = ga; }
+  if (!isNaN(ga)) { const el = document.getElementById('th_ga');  if (el && !el.value) el.value = ga; }
+  if (!isNaN(dol)) {
+    const el = document.getElementById('fl_dol'); if (el && !el.value) el.value = dol;
+    const e2 = document.getElementById('iwl_dol'); if (e2 && !e2.value) e2.value = dol;
+    const e3 = document.getElementById('th_age'); if (e3 && !e3.value) e3.value = dol;
+  }
+  if (!isNaN(ageHr)) { const el = document.getElementById('cb_age'); if (el && !el.value) el.value = ageHr; }
+
+  // Weight status
+  const wtEl = document.getElementById('wt_status');
+  if (wtEl && !isNaN(bw) && !isNaN(cw)) {
+    const bwKg = bw / 1000;
+    const diff = ((cw - bwKg) / bwKg * 100).toFixed(1);
+    const isLoss = cw < bwKg;
+    wtEl.innerHTML = `น้ำหนักเปลี่ยน: <span style="color:${isLoss?'var(--amber)':'var(--teal)'};font-weight:600">${isLoss?'':'+'}${diff}%</span> จาก BW ${bw} g → CW ${(cw*1000).toFixed(0)} g`;
+  }
+
+  // Age calc
+  const ageEl = document.getElementById('age_calc');
+  if (ageEl) {
+    const parts = [];
+    if (!isNaN(dol)) parts.push(`DOL ${dol}`);
+    if (!isNaN(ga) && !isNaN(dol)) {
+      const pmaCal = (ga + dol/7).toFixed(1);
+      parts.push(`PMA ~${pmaCal} wk`);
+    }
+    if (!isNaN(ageHr)) parts.push(`อายุ ${ageHr} ชม.`);
+    ageEl.textContent = parts.join('  |  ');
+  }
+
+  // Summary chips
+  const summary = document.getElementById('pt_summary');
+  const chips   = document.getElementById('pt_chips');
+  if (!summary || !chips) return;
+  const items = [];
+  if (!isNaN(cw)) items.push({label:`CW ${cw} kg`, color:'var(--teal)'});
+  if (!isNaN(bw)) items.push({label:`BW ${bw} g`, color:'var(--blue)'});
+  if (!isNaN(ga)) items.push({label:`GA ${ga} wk`, color:'var(--purple)'});
+  if (!isNaN(dol)) items.push({label:`DOL ${dol}`, color:'var(--amber)'});
+  if (!isNaN(pma)) items.push({label:`PMA ${pma} wk`, color:'var(--blue)'});
+  if (!isNaN(ageHr)) items.push({label:`อายุ ${ageHr} hr`, color:'var(--muted)'});
+  if (items.length > 0) {
+    summary.style.display = '';
+    chips.innerHTML = items.map(i =>
+      `<span style="background:${i.color}18;color:${i.color};border:1px solid ${i.color}30;border-radius:20px;padding:3px 10px;font-size:.75rem;font-family:'DM Mono',monospace;font-weight:600">${i.label}</span>`
+    ).join('');
+  } else {
+    summary.style.display = 'none';
+  }
+}
+
+// ─────────────────────────────────────
+//  BADGE HELPER
+// ─────────────────────────────────────
+function badge(ok, warn, danger, text) {
+  const cls = danger ? 'm-danger' : warn ? 'm-warn' : 'm-ok';
+  return `<span class="m-badge ${cls}">${text}</span>`;
+}
+function badgeStatus(val, lo, hi) {
+  if (!val || isNaN(val)) return '';
+  if (val > hi) return badge(false, val <= hi*1.2, val > hi*1.5, `สูง ${val > hi*1.5 ? '↑↑' : '↑'}`);
+  if (lo !== null && val < lo) return badge(false, val >= lo*0.8, val < lo*0.6, `ต่ำ ${val < lo*0.6 ? '↓↓' : '↓'}`);
+  return badge(true, false, false, 'ปกติ ✓');
+}
+
+// ─────────────────────────────────────
+//  TPN CALC
+// ─────────────────────────────────────
+function calcTPN() {
+  const cw   = parseFloat(document.getElementById('t_cw').value) || 0;
+  const rate = parseFloat(document.getElementById('t_rate').value) || 0;
+  const dex  = parseFloat(document.getElementById('t_dex').value) || 0;
+  const prot = parseFloat(document.getElementById('t_prot').value) || 0;
+  const lip  = parseFloat(document.getElementById('t_lip').value) || 0;
+
+  if (!cw || !rate) { clearTPN(); return; }
+
+  const volDay = rate * 24;
+  const volKg  = volDay / cw;
+  const gir    = (dex * rate) / (cw * 6);
+  const choG   = (dex / 100) * volKg;
+  const choCal = choG * 3.4;
+  const protCal = prot * 4;
+  const lipCal  = lip * 9;
+  const total   = choCal + protCal + lipCal;
+
+  set('f_vol_day', volDay.toFixed(1));
+  set('f_vol_kg',  volKg.toFixed(1));
+  set('f_gir',     gir.toFixed(2));
+  set('f_cho_g',   choG.toFixed(2));
+  set('f_cho_cal', choCal.toFixed(1));
+  set('t_prot_show', prot || '—');
+  set('f_prot_cal', protCal.toFixed(1));
+  set('t_lip_show', lip || '—');
+  set('f_lip_cal', lipCal.toFixed(1));
+  set('tpn_total_cal', total.toFixed(1));
+  set('tpn_breakdown', `CHO ${choCal.toFixed(1)} + Protein ${protCal.toFixed(1)} + Lipid ${lipCal.toFixed(1)}`);
+
+  // Badges
+  const bVol = document.getElementById('badge_vol');
+  if (volKg >= 120 && volKg <= 160) { bVol.className = 'm-badge m-ok'; bVol.textContent = `${volKg.toFixed(1)} ml/kg/day — ✓`; }
+  else if (volKg < 120) { bVol.className = 'm-badge m-warn'; bVol.textContent = `${volKg.toFixed(1)} — ต่ำกว่าเป้า`; }
+  else { bVol.className = 'm-badge m-warn'; bVol.textContent = `${volKg.toFixed(1)} — สูงเกิน`; }
+
+  const bGir = document.getElementById('badge_gir');
+  if (gir >= 10 && gir <= 14) { bGir.className = 'm-badge m-ok'; bGir.textContent = `${gir.toFixed(2)} — ✓`; }
+  else if (gir < 10) { bGir.className = 'm-badge m-warn'; bGir.textContent = `${gir.toFixed(2)} — ต่ำกว่าเป้า`; }
+  else { bGir.className = 'm-badge m-danger'; bGir.textContent = `${gir.toFixed(2)} — สูงเกิน เสี่ยง Hyperglycemia`; }
+
+  const bProt = document.getElementById('badge_prot');
+  if (prot >= 2 && prot <= 4) { bProt.className = 'm-badge m-ok'; bProt.textContent = 'อยู่ในเป้า ✓'; }
+  else if (prot > 4) { bProt.className = 'm-badge m-warn'; bProt.textContent = 'สูงเกิน max'; }
+  else if (prot > 0) { bProt.className = 'm-badge m-warn'; bProt.textContent = 'ต่ำกว่าเป้า'; }
+
+  const bLip = document.getElementById('badge_lip');
+  if (lip >= 2 && lip <= 4) { bLip.className = 'm-badge m-ok'; bLip.textContent = 'อยู่ในเป้า ✓'; bLip.style.color=''; }
+  else if (lip > 4) { bLip.className = 'm-badge m-warn'; bLip.textContent = 'สูงเกิน max'; bLip.style.color=''; }
+  else if (lip > 0) { bLip.className = 'm-badge m-warn'; bLip.textContent = 'ต่ำกว่าเป้า'; bLip.style.color=''; }
+
+  const bTotal = document.getElementById('tpn_badge');
+  if (total >= 90 && total <= 110) { bTotal.className = 'grand-badge'; bTotal.style.cssText='background:var(--teal-dim);color:var(--teal)'; bTotal.textContent = 'อยู่ในเป้า (90–110) ✓'; }
+  else if (total < 90) { bTotal.className = 'grand-badge'; bTotal.style.cssText='background:var(--amber-bg);color:var(--amber)'; bTotal.textContent = 'ต่ำกว่าเป้า'; }
+  else { bTotal.className = 'grand-badge'; bTotal.style.cssText='background:var(--red-bg);color:var(--red)'; bTotal.textContent = 'สูงกว่าเป้า'; }
+
+  // Weight target
+  if (cw) {
+    set('wt_min', Math.round(15 * cw));
+    set('wt_max', Math.round(20 * cw));
+    set('wt_week', `${Math.round(15*cw*7)}–${Math.round(20*cw*7)}`);
+  }
+
+  updateCombined();
+}
+
+function clearTPN() {
+  ['f_vol_day','f_vol_kg','f_gir','f_cho_g','f_cho_cal','f_prot_cal','f_lip_cal','tpn_total_cal'].forEach(id => set(id,'—'));
+}
+
+// ─────────────────────────────────────
+//  ENTERAL CALC
+// ─────────────────────────────────────
+function calcEnteral() {
+  const cw    = parseFloat(document.getElementById('e_cw').value) || 0;
+  const vol   = parseFloat(document.getElementById('e_vol').value) || 0;
+  const feeds = parseFloat(document.getElementById('e_feeds').value) || 0;
+  const kcal  = parseFloat(document.getElementById('e_milk').value) || 70;
+
+  if (!cw || !vol || !feeds) { return; }
+
+  const totalMl  = vol * feeds;
+  const mlPerKg  = totalMl / cw;
+  const calPerKg = (mlPerKg / 100) * kcal;
+
+  set('e_total_ml', totalMl.toFixed(0));
+  set('e_ml_kg', mlPerKg.toFixed(1));
+  set('e_cal', calPerKg.toFixed(1));
+
+  const sb = document.getElementById('e_status_box');
+  if (mlPerKg <= 20) {
+    sb.innerHTML = `<div class="alert warn"><span>🌱</span><div><strong>Trophic feeding</strong> (${mlPerKg.toFixed(1)} ml/kg/day)<br>ให้เพื่อ Gut priming เป็นหลัก แคลลอรีจาก TPN ยังเป็นแหล่งหลัก</div></div>`;
+  } else if (mlPerKg <= 60) {
+    sb.innerHTML = `<div class="alert info"><span>📈</span><div><strong>Advancing feeds</strong> (${mlPerKg.toFixed(1)} ml/kg/day)<br>เริ่มเป็นแหล่งแคลลอรีที่สำคัญ — ลด TPN rate ให้ Total ≤ 160 ml/kg/day</div></div>`;
+  } else {
+    sb.innerHTML = `<div class="alert ok"><span>✓</span><div><strong>Significant enteral</strong> (${mlPerKg.toFixed(1)} ml/kg/day)<br>พิจารณาลด TPN ลงมาก หรือเปลี่ยนเป็น Partial TPN</div></div>`;
+  }
+
+  updateCombined();
+}
+
+// ─────────────────────────────────────
+//  COMBINED
+// ─────────────────────────────────────
+function updateCombined() {
+  const cw     = parseFloat(document.getElementById('t_cw').value) || parseFloat(document.getElementById('e_cw').value) || 0;
+  const rate   = parseFloat(document.getElementById('t_rate').value) || 0;
+  const dex    = parseFloat(document.getElementById('t_dex').value) || 0;
+  const prot   = parseFloat(document.getElementById('t_prot').value) || 0;
+  const lip    = parseFloat(document.getElementById('t_lip').value) || 0;
+  const eVol   = parseFloat(document.getElementById('e_vol').value) || 0;
+  const eFeeds = parseFloat(document.getElementById('e_feeds').value) || 0;
+  const eMilk  = parseFloat(document.getElementById('e_milk').value) || 70;
+
+  if (!cw) return;
+
+  const tpnMlKg  = rate ? (rate * 24 / cw) : 0;
+  const tpnCho   = ((dex/100) * tpnMlKg * 3.4);
+  const tpnProt  = prot * 4;
+  const tpnLip   = lip * 9;
+  const tpnCal   = tpnCho + tpnProt + tpnLip;
+
+  const entMlKg  = cw ? (eVol * eFeeds / cw) : 0;
+  const entCal   = (entMlKg / 100) * eMilk;
+  const totalMl  = tpnMlKg + entMlKg;
+  const grandCal = tpnCal + entCal;
+
+  set('c_tpn_ml',  tpnMlKg.toFixed(1));
+  set('c_ent_ml',  entMlKg.toFixed(1));
+  set('c_total_ml',totalMl.toFixed(1));
+  set('c_tpn_cal', tpnCal.toFixed(1));
+  set('c_ent_cal', entCal.toFixed(1));
+  set('c_grand_cal',grandCal.toFixed(1));
+
+  const maxMl = 200;
+  document.getElementById('bar_tpn').style.width = Math.min(tpnMlKg/maxMl*100, 80) + '%';
+  document.getElementById('bar_ent').style.width = Math.min(entMlKg/maxMl*100, 20) + '%';
+
+  const flBadge = document.getElementById('c_fluid_badge');
+  if (totalMl >= 140 && totalMl <= 180) { flBadge.innerHTML = '<span class="m-badge m-ok">Fluid อยู่ในเป้า ✓</span>'; }
+  else if (totalMl > 180) { flBadge.innerHTML = '<span class="m-badge m-danger">⚠ Fluid เกิน 180 — ลด TPN rate</span>'; }
+  else { flBadge.innerHTML = '<span class="m-badge m-warn">Fluid ต่ำกว่าเป้า</span>'; }
+
+  const gb = document.getElementById('c_grand_badge');
+  if (grandCal >= 110 && grandCal <= 135) { gb.style.cssText='background:var(--teal-dim);color:var(--teal)'; gb.textContent='อยู่ในเป้า (110–135) ✓'; }
+  else if (grandCal >= 90 && grandCal < 110) { gb.style.cssText='background:var(--amber-bg);color:var(--amber)'; gb.textContent='ต่ำกว่าเป้า'; }
+  else if (grandCal < 90) { gb.style.cssText='background:var(--red-bg);color:var(--red)'; gb.textContent='ต่ำมาก'; }
+  else { gb.style.cssText='background:var(--amber-bg);color:var(--amber)'; gb.textContent='สูงกว่าเป้า'; }
+
+  const adv = document.getElementById('c_advice');
+  if (entMlKg <= 20 && entMlKg > 0) {
+    adv.className = 'alert info'; adv.innerHTML = '<span>💡</span><span><strong>Trophic feeding:</strong> TPN ยังเป็นแหล่งแคลลอรีหลัก เป้า TPN-only = 90–110 kcal/kg/day</span>';
+  } else if (entMlKg > 20) {
+    adv.className = 'alert ok'; adv.innerHTML = `<span>✓</span><span>เป้าหมายเมื่อมี Enteral = <strong>110–135 kcal/kg/day</strong> — ค่อยๆ ลด TPN เมื่อ Enteral เพิ่มขึ้น</span>`;
+  } else {
+    adv.className = 'alert info'; adv.innerHTML = '<span>💡</span><span>NPO on TPN — เป้าแคลลอรี = <strong>90–110 kcal/kg/day</strong></span>';
+  }
+}
+
+// ─────────────────────────────────────
+//  LAB DEFINITIONS
+// ─────────────────────────────────────
+const LAB_GROUPS = {
+  electrolyte: [
+    { id:'l_na',   name:'Sodium',        unit:'mmol/L', lo:136,  hi:145,  aH:'ลด Na ใน TPN — อาจมี Dehydration', aL:'เพิ่ม Na ใน TPN (NaCl หรือ Na Acetate)' },
+    { id:'l_k',    name:'Potassium',     unit:'mmol/L', lo:3.5,  hi:5.1,  aH:'ลด K ใน TPN หรือ Hold ชั่วคราว ติดตาม EKG ถ้า >6.0', aL:'เพิ่ม K ใน TPN ทีละ 0.5 mM/kg ดู urine output ก่อน' },
+    { id:'l_cl',   name:'Chloride',      unit:'mmol/L', lo:98,   hi:107,  aH:'ลด Cl — เปลี่ยน Cl salt เป็น Acetate salt', aL:'เพิ่ม Cl ใน TPN ตรวจสอบว่า Acetate มากเกินไหม' },
+    { id:'l_co2',  name:'CO2 / Bicarb', unit:'mmol/L', lo:22,   hi:29,   aH:'Metabolic Alkalosis — ลด Acetate เพิ่ม Cl', aL:'Metabolic Acidosis — เพิ่ม Acetate แทน Cl ถ้า <18 พิจารณา NaHCO3' },
+    { id:'l_ca',   name:'Calcium',       unit:'mg/dL',  lo:8.8,  hi:10.6, aH:'Hypercalcemia — ลด Ca ใน TPN พิจารณาลด Vit D', aL:'Hypocalcemia — เพิ่ม Ca gluconate ระวัง Ca:P precipitation' },
+    { id:'l_p',    name:'Phosphorus',    unit:'mg/dL',  lo:2.5,  hi:4.5,  aH:'Hyperphosphatemia — ลด P ใน TPN ดู Ca:P ratio', aL:'Hypophosphatemia — เพิ่ม P ระวัง Refeeding syndrome' },
+    { id:'l_mg',   name:'Magnesium',     unit:'mg/dL',  lo:1.6,  hi:2.6,  aH:'Hypermagnesemia — ลด Mg ใน TPN', aL:'Hypomagnesemia — เพิ่ม MgSO4 ใน TPN อาจเป็นสาเหตุ Hypocalcemia' },
+    { id:'l_gluc', name:'Glucose (DTX)', unit:'mg/dL',  lo:50,   hi:180,  aH:'Hyperglycemia — ลด GIR (%Dex หรือ rate) พิจารณา Insulin ถ้า >250', aL:'Hypoglycemia ⚠ — เพิ่ม GIR ทันที D10W bolus 2 ml/kg ถ้าฉุกเฉิน' },
+  ],
+  liver: [
+    { id:'l_tbili',name:'Total Bilirubin',  unit:'mg/dL', lo:null, hi:1.2,  aH:'Jaundice — ดู Direct Bili แยก Indirect vs Direct ป้องกันแสงถุง TPN', aL:null },
+    { id:'l_dbili',name:'Direct Bilirubin ⚠',unit:'mg/dL',lo:null, hi:0.3, aH:'PNAC ⚠ — เร่งเริ่ม Enteral feeding ลด/ปรับ Lipid พิจารณา Fish oil-based lipid และ Ursodeoxycholic acid', aL:null },
+    { id:'l_ast',  name:'AST (SGOT)',        unit:'U/L',  lo:null, hi:50,   aH:'AST สูง — ประเมินร่วม ALT ALP Bili พิจารณาลด Lipid', aL:null },
+    { id:'l_alt',  name:'ALT (SGPT)',        unit:'U/L',  lo:null, hi:50,   aH:'ALT สูง = Hepatocellular damage — เร่งลด TPN dependency', aL:null },
+    { id:'l_alp',  name:'ALP',              unit:'U/L',  lo:40,   hi:129,  aH:'ALP สูง — อาจ MBD หรือ Cholestasis ตรวจ Ca:P ratio พิจารณา Vit D X-ray กระดูก', aL:null },
+    { id:'l_tg',   name:'Triglyceride',     unit:'mg/dL',lo:null, hi:150,  aH:'TG สูง — ลด Lipid ถ้า TG >250 ให้ Hold Lipid ชั่วคราว', aL:null },
+  ],
+  nutrition: [
+    { id:'l_bun',  name:'BUN',             unit:'mg/dL', lo:6,    hi:20,   aH:'BUN สูง — อาจ Protein มากเกิน หรือ Dehydration ลด Protein ถ้า BUN >25', aL:'BUN ต่ำ — อาจ Protein ไม่เพียงพอ หรือ Overhydration' },
+    { id:'l_cr',   name:'Creatinine',      unit:'mg/dL', lo:null, hi:0.7,  aH:'Cr สูง — ไตทำงานลดลง ลด Fluid K P Mg ปรึกษาแพทย์', aL:null },
+    { id:'l_tp',   name:'Total Protein',   unit:'g/dL',  lo:4.5,  hi:null, aH:null, aL:'Total Protein ต่ำ — แก้ Acidosis ก่อน ตรวจสอบ Protein dose' },
+    { id:'l_alb',  name:'Albumin',         unit:'g/dL',  lo:2.5,  hi:null, aH:null, aL:'Hypoalbuminemia — พิจารณา Albumin supplement ถ้า <2.0 + edema' },
+    { id:'l_hct',  name:'HCT',             unit:'%',     lo:30,   hi:60,   aH:'Polycythemia — พิจารณา Partial exchange ถ้า >65% ปรับ Fluid ให้เพียงพอ', aL:'Anemia — พิจารณา pRBC ถ้า <25% + อาการ หรือ <30% ใน sick preterm' },
+  ]
+};
+
+// ─────────────────────────────────────
+//  BUILD LAB INPUT TABLES
+// ─────────────────────────────────────
+function buildLabTables() {
+  Object.entries(LAB_GROUPS).forEach(([grp, labs]) => {
+    const container = document.getElementById('lab_' + grp);
+    // Header row
+    let html = `<div class="lab-input-row" style="font-size:.68rem;color:var(--muted);font-weight:600;padding:.3rem .75rem;background:var(--surface2)">
+      <span>รายการ</span><span>ค่าปกติ</span><span>กรอกค่า</span><span>ผล / คำแนะนำ</span></div>`;
+    labs.forEach(lab => {
+      const refStr = lab.lo !== null && lab.hi !== null ? `${lab.lo}–${lab.hi}` : lab.hi !== null ? `<${lab.hi}` : `>${lab.lo}`;
+      html += `<div class="lab-input-row" id="row_${lab.id}">
+        <span class="lab-name-col">${lab.name}</span>
+        <span class="lab-ref-col">${refStr} ${lab.unit}</span>
+        <input class="lab-inp" type="number" id="${lab.id}" step="0.1" placeholder="—" oninput="onLabInput('${lab.id}')">
+        <span class="lab-action-col" id="act_${lab.id}">—</span>
+      </div>`;
+    });
+    container.innerHTML = html;
+  });
+}
+
+function onLabInput(id) {
+  const allLabs = [...LAB_GROUPS.electrolyte, ...LAB_GROUPS.liver, ...LAB_GROUPS.nutrition];
+  const lab = allLabs.find(l => l.id === id);
+  if (!lab) return;
+
+  const val = parseFloat(document.getElementById(id).value);
+  const inp = document.getElementById(id);
+  const act = document.getElementById('act_' + id);
+  const row = document.getElementById('row_' + id);
+
+  if (isNaN(val)) {
+    inp.className = 'lab-inp'; act.textContent = '—'; act.className = 'lab-action-col';
+    row.className = 'lab-input-row'; return;
+  }
+
+  if (lab.hi !== null && val > lab.hi) {
+    inp.className = 'lab-inp val-h';
+    act.innerHTML = `<span style="color:var(--red);font-weight:600">สูง ↑</span><br>${lab.aH || ''}`;
+    act.className = 'lab-action-col act-h';
+    row.className = 'lab-input-row abn-h';
+    if (id === 'l_dbili' || (id === 'l_k' && val >= 6) || (id === 'l_gluc' && val < 50)) row.style.borderLeft = '3px solid var(--red)';
+  } else if (lab.lo !== null && val < lab.lo) {
+    inp.className = 'lab-inp val-l';
+    act.innerHTML = `<span style="color:var(--amber);font-weight:600">ต่ำ ↓</span><br>${lab.aL || ''}`;
+    act.className = 'lab-action-col act-l';
+    row.className = 'lab-input-row abn-l';
+  } else {
+    inp.className = 'lab-inp val-ok';
+    act.innerHTML = `<span style="color:var(--teal);font-weight:600">ปกติ ✓</span>`;
+    act.className = 'lab-action-col';
+    row.className = 'lab-input-row';
+  }
+}
+
+function clearLabs() {
+  const allLabs = [...LAB_GROUPS.electrolyte, ...LAB_GROUPS.liver, ...LAB_GROUPS.nutrition];
+  allLabs.forEach(lab => {
+    const el = document.getElementById(lab.id);
+    if (el) { el.value = ''; el.className = 'lab-inp'; }
+    const act = document.getElementById('act_' + lab.id);
+    if (act) { act.textContent = '—'; act.className = 'lab-action-col'; }
+    const row = document.getElementById('row_' + lab.id);
+    if (row) { row.className = 'lab-input-row'; row.style.borderLeft = ''; }
+  });
+}
+
+// ─────────────────────────────────────
+//  LAB RESULT RENDER
+// ─────────────────────────────────────
+function renderLabResult() {
+  const allLabs = [...LAB_GROUPS.electrolyte, ...LAB_GROUPS.liver, ...LAB_GROUPS.nutrition];
+  const abnormal = [], critical = [], normal = [];
+
+  allLabs.forEach(lab => {
+    const el = document.getElementById(lab.id);
+    if (!el || el.value === '') return;
+    const val = parseFloat(el.value);
+    if (isNaN(val)) return;
+
+    let status = 'n', action = '', isCrit = false;
+    if (lab.hi !== null && val > lab.hi) {
+      status = 'h'; action = lab.aH || '';
+      isCrit = (lab.id === 'l_dbili') || (lab.id === 'l_k' && val >= 6) || (lab.id === 'l_gluc' && val > 250);
+    } else if (lab.lo !== null && val < lab.lo) {
+      status = 'l'; action = lab.aL || '';
+      isCrit = (lab.id === 'l_gluc' && val < 50);
+    }
+
+    const item = { name: lab.name, val, unit: lab.unit, status, action, isCrit };
+    if (status !== 'n') { if (isCrit) critical.push(item); else abnormal.push(item); }
+    else normal.push(item);
+  });
+
+  const container = document.getElementById('lab_result_area');
+  if (critical.length === 0 && abnormal.length === 0 && normal.length === 0) {
+    container.innerHTML = '<div class="alert info"><span>💡</span><span>ยังไม่ได้กรอกค่า Lab — ไปที่หน้า "กรอก Lab" ก่อน</span></div>';
+    return;
+  }
+
+  let html = '';
+
+  if (critical.length > 0) {
+    html += `<div class="alert danger"><span>⚠</span><div><strong>พบค่าวิกฤต ${critical.length} รายการ — แจ้งแพทย์ทันที</strong><br>${critical.map(c=>c.name).join(', ')}</div></div>`;
+  }
+
+  const allAbnormal = [...critical, ...abnormal];
+  if (allAbnormal.length > 0) {
+    html += `<div class="card"><div class="card-head red">⚠ ค่าผิดปกติ (${allAbnormal.length} รายการ)</div><div class="card-body">`;
+    allAbnormal.forEach((item, i) => {
+      const colVal = item.status === 'h' ? 'var(--red)' : 'var(--amber)';
+      const colBorder = item.isCrit ? 'var(--red)' : item.status === 'h' ? 'rgba(248,81,73,.4)' : 'rgba(240,180,41,.4)';
+      html += `<div class="report-item ${item.status}" style="border-left-color:${colBorder}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="ri-name">${item.isCrit ? '⚠ ' : ''}${item.name}</div>
+          <div style="font-family:'DM Mono',monospace;color:${colVal};font-size:1rem;font-weight:600">${item.val} <span style="font-size:.7rem;color:var(--muted)">${item.unit}</span></div>
+        </div>
+        <div class="ri-action">${item.action}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  if (normal.length > 0) {
+    html += `<div class="card"><div class="card-head teal">✓ ค่าปกติ (${normal.length} รายการ)</div><div class="card-body">`;
+    html += `<div style="display:flex;flex-wrap:wrap;gap:.4rem">`;
+    normal.forEach(item => {
+      html += `<span style="background:var(--teal-bg);color:var(--teal);border:1px solid rgba(57,208,160,.2);border-radius:20px;padding:3px 10px;font-size:.75rem;font-family:'DM Mono',monospace">${item.name} ${item.val}</span>`;
+    });
+    html += `</div></div></div>`;
+  }
+
+  // Priority
+  if (allAbnormal.length > 0) {
+    html += `<div class="card"><div class="card-head purple">🎯 ลำดับความสำคัญในการปรับ TPN</div><div class="card-body">`;
+    const colors = ['var(--red)','var(--amber)','var(--blue)','var(--muted)','var(--dim)'];
+    allAbnormal.forEach((item, i) => {
+      html += `<div style="display:flex;gap:10px;align-items:flex-start;padding:.4rem 0;border-bottom:1px solid var(--border)">
+        <div style="width:22px;height:22px;border-radius:50%;background:${colors[Math.min(i,4)]};display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;flex-shrink:0;color:#0d1117">${i+1}</div>
+        <div style="font-size:.8rem;line-height:1.6"><strong style="color:var(--text)">${item.name}</strong> (${item.status === 'h' ? 'สูง' : 'ต่ำ'}) — <span style="color:var(--muted)">${item.action}</span></div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+// ─────────────────────────────────────
+//  REPORT
+// ─────────────────────────────────────
+function generateReport() {
+  const name  = document.getElementById('p_name').value || 'ไม่ระบุ';
+  const date  = document.getElementById('p_date').value || new Date().toLocaleDateString('th-TH');
+  const cw    = document.getElementById('t_cw').value || document.getElementById('p_cw').value || '—';
+  const rate  = document.getElementById('t_rate').value || '—';
+  const dex   = document.getElementById('t_dex').value || '—';
+  const prot  = document.getElementById('t_prot').value || '—';
+  const lip   = document.getElementById('t_lip').value || '—';
+
+  const totalCalEl = document.getElementById('tpn_total_cal');
+  const totalCal   = totalCalEl ? totalCalEl.textContent : '—';
+  const girEl      = document.getElementById('f_gir');
+  const gir        = girEl ? girEl.textContent : '—';
+
+  const allLabs = [...LAB_GROUPS.electrolyte, ...LAB_GROUPS.liver, ...LAB_GROUPS.nutrition];
+  const abnormal = [];
+  allLabs.forEach(lab => {
+    const el = document.getElementById(lab.id);
+    if (!el || el.value === '') return;
+    const val = parseFloat(el.value);
+    if (isNaN(val)) return;
+    if ((lab.hi !== null && val > lab.hi) || (lab.lo !== null && val < lab.lo)) {
+      const isHigh = lab.hi !== null && val > lab.hi;
+      abnormal.push(`• ${lab.name}: ${val} ${lab.unit} [${isHigh ? 'สูง ↑' : 'ต่ำ ↓'}] → ${isHigh ? lab.aH : lab.aL}`);
+    }
+  });
+
+  const ra = document.getElementById('report_area');
+  ra.innerHTML = `
+  <div class="card">
+    <div class="card-head gray" style="font-size:.8rem">รายงาน TPN & Lab — ${date}</div>
+    <div class="card-body">
+      <div style="font-size:.82rem;line-height:2;font-family:'DM Mono',monospace;white-space:pre-wrap;color:var(--muted)" id="report_text">${buildReportText(name,date,cw,rate,dex,prot,lip,totalCal,gir,abnormal)}</div>
+    </div>
+  </div>`;
+}
+
+function buildReportText(name,date,cw,rate,dex,prot,lip,totalCal,gir,abnormal) {
+  const eVol   = document.getElementById('e_vol').value || '0';
+  const eFeeds = document.getElementById('e_feeds').value || '0';
+  const lines = [
+    `NeoTPN Report — ${date}`,
+    `${'═'.repeat(38)}`,
+    `ผู้ป่วย   : ${name}`,
+    `CW        : ${cw} kg`,
+    ``,
+    `─── TPN ──────────────────────────────`,
+    `Rate      : ${rate} ml/hr`,
+    `%Dextrose : ${dex}%`,
+    `Protein   : ${prot} g/kg/day`,
+    `Lipid     : ${lip} g/kg/day`,
+    `GIR       : ${gir} mg/kg/min`,
+    `แคลลอรีรวม: ${totalCal} kcal/kg/day`,
+    ``,
+    `─── Enteral ──────────────────────────`,
+    `Enteral   : ${eVol} ml × ${eFeeds} feeds/day`,
+    ``,
+  ];
+  if (abnormal.length > 0) {
+    lines.push(`─── Lab ผิดปกติ ──────────────────────`);
+    abnormal.forEach(a => lines.push(a));
+  } else {
+    lines.push(`─── Lab: ทุกตัวปกติ ✓ ──────────────`);
+  }
+  lines.push(``, `สร้างโดย NeoTPN App`);
+  return lines.join('\n');
+}
+
+function copyReport() {
+  const el = document.getElementById('report_text');
+  if (!el) { generateReport(); }
+  const text = document.getElementById('report_text')?.textContent || '';
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('[onclick="copyReport()"]');
+    if (btn) { btn.textContent = 'คัดลอกแล้ว ✓'; setTimeout(() => btn.textContent = 'คัดลอกข้อความ', 2000); }
+  });
+}
+
+// ─────────────────────────────────────
+//  BLOOD GAS
+// ─────────────────────────────────────
+function interpretBG() {
+  const ph   = parseFloat(document.getElementById('bg_ph').value);
+  const pco2 = parseFloat(document.getElementById('bg_pco2').value);
+  const po2  = parseFloat(document.getElementById('bg_po2').value);
+  const hco3 = parseFloat(document.getElementById('bg_hco3').value);
+  const be   = parseFloat(document.getElementById('bg_be').value);
+  const spo2 = parseFloat(document.getElementById('bg_spo2').value);
+  const fio2 = parseFloat(document.getElementById('bg_fio2').value);
+
+  const diag = document.getElementById('bg_diagnosis');
+  const oxy  = document.getElementById('bg_oxy');
+
+  // Acid-Base
+  if (!isNaN(ph) && !isNaN(pco2)) {
+    let disorder = '', compensation = '', severity = '', color = 'var(--teal)';
+    let phStatus = ph < 7.25 ? 'Acidemia รุนแรง' : ph < 7.35 ? 'Acidemia' : ph > 7.50 ? 'Alkalemia รุนแรง' : ph > 7.45 ? 'Alkalemia' : 'pH ปกติ';
+
+    if (ph < 7.35) {
+      if (pco2 > 50) {
+        disorder = 'Respiratory Acidosis';
+        color = 'var(--red)';
+        if (!isNaN(hco3) && hco3 > 26) compensation = '+ Metabolic compensation (HCO3 สูง)';
+        severity = pco2 > 70 ? 'รุนแรง — พิจารณา ventilatory support เพิ่ม' : pco2 > 60 ? 'ปานกลาง — ปรับ ventilator' : 'เล็กน้อย';
+      } else if (!isNaN(hco3) && hco3 < 18) {
+        disorder = 'Metabolic Acidosis';
+        color = 'var(--amber)';
+        if (pco2 < 35) compensation = '+ Respiratory compensation (pCO2 ต่ำ)';
+        const ag = 140 - (104 + hco3);
+        disorder += ag > 12 ? ` (High AG = ${ag.toFixed(0)})` : ` (Normal AG = ${ag.toFixed(0)})`;
+        severity = hco3 < 12 ? 'รุนแรง — พิจารณา NaHCO3' : hco3 < 16 ? 'ปานกลาง' : 'เล็กน้อย';
+      } else {
+        disorder = 'Mixed Acidosis';
+        color = 'var(--red)';
+        severity = 'Mixed — ประเมิน respiratory และ metabolic ร่วมกัน';
+      }
+    } else if (ph > 7.45) {
+      if (pco2 < 35) {
+        disorder = 'Respiratory Alkalosis';
+        color = 'var(--blue)';
+        severity = 'พิจารณาลด RR หรือ TV ใน ventilator';
+      } else if (!isNaN(hco3) && hco3 > 26) {
+        disorder = 'Metabolic Alkalosis';
+        color = 'var(--purple)';
+        severity = 'ตรวจสอบ excess NaHCO3 หรือ diuretic, loop loss';
+      }
+    } else {
+      disorder = 'Acid-Base สมดุล ✓';
+      color = 'var(--teal)';
+      severity = 'ไม่มี Acid-Base disorder ที่ชัดเจน';
+    }
+
+    let beText = '';
+    if (!isNaN(be)) {
+      if (be < -5) beText = `<div style="color:var(--red);margin-top:.35rem">BE ${be}: Base deficit รุนแรง — พิจารณา NaHCO3 หรือแก้สาเหตุ Metabolic acidosis</div>`;
+      else if (be < -3) beText = `<div style="color:var(--amber);margin-top:.35rem">BE ${be}: Base deficit เล็กน้อย — ติดตามและแก้สาเหตุ</div>`;
+      else if (be > 5) beText = `<div style="color:var(--purple);margin-top:.35rem">BE ${be}: Base excess สูง — ตรวจสอบ Metabolic alkalosis</div>`;
+    }
+
+    diag.innerHTML = `
+      <div style="font-size:1rem;font-weight:700;color:${color};margin-bottom:.5rem">${disorder}</div>
+      <div style="font-size:.82rem;color:var(--muted);margin-bottom:.3rem">${phStatus} | pCO2: ${pco2} mmHg${!isNaN(hco3) ? ` | HCO3: ${hco3} mmol/L` : ''}</div>
+      ${compensation ? `<div style="font-size:.78rem;color:var(--teal);margin-bottom:.3rem">${compensation}</div>` : ''}
+      <div style="font-size:.8rem;color:var(--text)">${severity}</div>
+      ${beText}`;
+  } else {
+    diag.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอก pH และ pCO2 เพื่อดูผล</div>';
+  }
+
+  // Oxygenation
+  if (!isNaN(po2) || (!isNaN(spo2) && !isNaN(fio2))) {
+    let html = '';
+    if (!isNaN(fio2) && !isNaN(po2)) {
+      const pf = (po2 / (fio2/100)).toFixed(0);
+      const pfColor = pf < 100 ? 'var(--red)' : pf < 200 ? 'var(--amber)' : pf < 300 ? 'var(--blue)' : 'var(--teal)';
+      const pfText  = pf < 100 ? 'ARDS รุนแรง (<100)' : pf < 200 ? 'ARDS ปานกลาง' : pf < 300 ? 'Mild ARDS / Impaired' : 'ปกติ (>300)';
+      html += `<div style="margin-bottom:.5rem"><span style="font-size:.73rem;color:var(--muted)">P/F Ratio</span><br><span style="font-size:1.3rem;font-weight:700;font-family:'DM Mono',monospace;color:${pfColor}">${pf}</span> <span style="font-size:.75rem;color:var(--muted)">${pfText}</span></div>`;
+    }
+    if (!isNaN(po2)) {
+      const po2Color = po2 < 40 ? 'var(--red)' : po2 < 50 ? 'var(--amber)' : po2 > 80 ? 'var(--warn)' : 'var(--teal)';
+      const po2Text  = po2 < 40 ? 'ต่ำมาก — Hypoxemia รุนแรง' : po2 < 50 ? 'ต่ำกว่าเป้า preterm' : po2 > 80 ? 'สูงเกิน — เสี่ยง ROP ลด FiO2' : 'อยู่ในเป้า preterm (50–80) ✓';
+      html += `<div style="font-size:.8rem"><span style="color:${po2Color};font-weight:600">pO2 ${po2} mmHg</span> — ${po2Text}</div>`;
+    }
+    if (!isNaN(spo2)) {
+      const spo2Color = spo2 < 88 ? 'var(--red)' : spo2 < 90 ? 'var(--amber)' : spo2 > 95 ? 'var(--amber)' : 'var(--teal)';
+      const spo2Text  = spo2 < 88 ? 'ต่ำมาก — ปรับ support ทันที' : spo2 < 90 ? 'ต่ำกว่าเป้า' : spo2 > 95 ? 'สูงเกิน — เสี่ยง hyperoxia/ROP ลด FiO2' : 'อยู่ในเป้า (90–95%) ✓';
+      html += `<div style="font-size:.8rem;margin-top:.3rem"><span style="color:${spo2Color};font-weight:600">SpO2 ${spo2}%</span> — ${spo2Text}</div>`;
+    }
+    oxy.innerHTML = html || '<div style="color:var(--muted);font-size:.8rem">กรอกค่าเพิ่มเติม</div>';
+  }
+}
+
+// ─────────────────────────────────────
+//  CBC & SEPSIS
+// ─────────────────────────────────────
+function interpretCBC() {
+  const wbc   = parseFloat(document.getElementById('cb_wbc').value);
+  const neut  = parseFloat(document.getElementById('cb_neut').value);
+  const band  = parseFloat(document.getElementById('cb_band').value);
+  const hb    = parseFloat(document.getElementById('cb_hb').value);
+  const hct   = parseFloat(document.getElementById('cb_hct').value);
+  const plt   = parseFloat(document.getElementById('cb_plt').value);
+  const crp   = parseFloat(document.getElementById('cb_crp').value);
+  const pct   = parseFloat(document.getElementById('cb_pct').value);
+  const age   = parseFloat(document.getElementById('cb_age').value);
+
+  const res = document.getElementById('cbc_result');
+  let items = [], score = 0;
+
+  if (!isNaN(wbc)) {
+    if (wbc < 5) { items.push({color:'var(--red)', text:`WBC ${wbc} ×10³ — Leukopenia ⚠ สงสัย Sepsis`}); score+=2; }
+    else if (wbc > 30) { items.push({color:'var(--amber)', text:`WBC ${wbc} ×10³ — Leukocytosis`}); score+=1; }
+    else { items.push({color:'var(--teal)', text:`WBC ${wbc} ×10³ — ปกติ ✓`}); }
+  }
+  if (!isNaN(neut) && !isNaN(band)) {
+    const it = band / (neut + band);
+    const itColor = it > 0.3 ? 'var(--red)' : it > 0.2 ? 'var(--amber)' : 'var(--teal)';
+    const itText  = it > 0.3 ? 'I:T ratio สูงมาก — Sepsis สูง' : it > 0.2 ? 'I:T ratio สูง — สงสัย Sepsis' : 'I:T ratio ปกติ ✓';
+    items.push({color:itColor, text:`I:T ratio ${it.toFixed(2)} — ${itText}`});
+    if (it > 0.2) score+=2;
+  }
+  if (!isNaN(neut)) {
+    if (neut < 1.5) { items.push({color:'var(--red)', text:`ANC ${neut} — Neutropenia ⚠`}); score+=2; }
+    else if (neut < 1.8) { items.push({color:'var(--amber)', text:`ANC ${neut} — ต่ำเล็กน้อย`}); score+=1; }
+  }
+  if (!isNaN(hb)) {
+    if (hb < 10) { items.push({color:'var(--red)', text:`Hb ${hb} g/dL — Anemia รุนแรง พิจารณา pRBC`}); }
+    else if (hb < 13) { items.push({color:'var(--amber)', text:`Hb ${hb} g/dL — Anemia เล็กน้อย ติดตาม`}); }
+    else { items.push({color:'var(--teal)', text:`Hb ${hb} g/dL — ปกติ ✓`}); }
+  }
+  if (!isNaN(plt)) {
+    if (plt < 50) { items.push({color:'var(--red)', text:`Plt ${plt} — Severe thrombocytopenia ⚠ เสี่ยง bleeding`}); score+=2; }
+    else if (plt < 100) { items.push({color:'var(--amber)', text:`Plt ${plt} — Thrombocytopenia ติดตามอย่างใกล้ชิด`}); score+=1; }
+    else if (plt < 150) { items.push({color:'var(--amber)', text:`Plt ${plt} — ต่ำกว่าเล็กน้อย`}); }
+    else { items.push({color:'var(--teal)', text:`Plt ${plt} — ปกติ ✓`}); }
+  }
+  if (!isNaN(crp)) {
+    if (crp > 50) { items.push({color:'var(--red)', text:`CRP ${crp} mg/L — สูงมาก สงสัย Sepsis สูง`}); score+=2; }
+    else if (crp > 10) { items.push({color:'var(--amber)', text:`CRP ${crp} mg/L — สูง เฝ้าระวัง ตรวจซ้ำ 12–24 ชม.`}); score+=1; }
+    else { items.push({color:'var(--teal)', text:`CRP ${crp} mg/L — ปกติ ✓`}); }
+  }
+  if (!isNaN(pct)) {
+    let pctCutoff = 0.5, pctNote = '';
+    if (!isNaN(age)) {
+      if (age < 24) { pctCutoff = 2.0; pctNote = ' (ปกติสูงได้ใน 24 hr แรก)'; }
+      else if (age < 48) { pctCutoff = 2.0; pctNote = ' (24–48 hr)'; }
+    }
+    if (pct > pctCutoff) { items.push({color:'var(--red)', text:`PCT ${pct} ng/mL — สูงกว่าเกณฑ์${pctNote} สงสัย Sepsis`}); score+=2; }
+    else { items.push({color:'var(--teal)', text:`PCT ${pct} ng/mL — ปกติ${pctNote} ✓`}); }
+  }
+
+  if (items.length === 0) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่าเพื่อดูผล</div>'; return; }
+
+  let summary = score >= 4 ? {text:'⚠ ความเสี่ยง Sepsis สูง — แจ้งแพทย์ พิจารณา Blood culture + ATB', color:'var(--red)', bg:'var(--red-bg)'}
+              : score >= 2 ? {text:'! ความเสี่ยง Sepsis ปานกลาง — เฝ้าระวัง ตรวจ Serial CBC/CRP', color:'var(--amber)', bg:'var(--amber-bg)'}
+              : {text:'ความเสี่ยง Sepsis ต่ำ — ติดตามอาการทางคลินิก', color:'var(--teal)', bg:'var(--teal-bg)'};
+
+  let html = `<div style="background:${summary.bg};border:1px solid ${summary.color}30;border-radius:var(--r-sm);padding:.6rem .85rem;margin-bottom:.75rem;font-size:.82rem;font-weight:600;color:${summary.color}">${summary.text}</div>`;
+  items.forEach(item => {
+    html += `<div style="font-size:.78rem;color:${item.color};padding:.25rem 0;border-bottom:1px solid var(--border);line-height:1.5">${item.text}</div>`;
+  });
+  res.innerHTML = html;
+}
+
+// ─────────────────────────────────────
+//  GLUCOSE & INSULIN
+// ─────────────────────────────────────
+function calcGIRTarget() {
+  const bw      = parseFloat(document.getElementById('gl_bw').value);
+  const girTarget = parseFloat(document.getElementById('gl_gir_target').value);
+  const dexPct  = parseFloat(document.getElementById('gl_dex_pct').value);
+  if (!bw || !girTarget || !dexPct) return;
+  const rate = (girTarget * bw * 6) / dexPct;
+  const volKg = rate * 24 / bw;
+  document.getElementById('gir_target_result').innerHTML =
+    `Rate ที่ต้องการ: <span style="color:var(--teal);font-size:1.1rem">${rate.toFixed(1)} ml/hr</span><br>` +
+    `= ${volKg.toFixed(1)} ml/kg/day<br>` +
+    `เพื่อให้ได้ GIR ${girTarget} mg/kg/min ด้วย D${dexPct}W`;
+}
+
+function interpretGlucose() {
+  const gluc    = parseFloat(document.getElementById('gl_gluc').value);
+  const ins     = parseFloat(document.getElementById('gl_ins').value);
+  const cort    = parseFloat(document.getElementById('gl_cort').value);
+  const gh      = parseFloat(document.getElementById('gl_gh').value);
+  const ketone  = parseFloat(document.getElementById('gl_ketone').value);
+  const lactate = parseFloat(document.getElementById('gl_lactate').value);
+  const nh3     = parseFloat(document.getElementById('gl_nh3').value);
+
+  const res = document.getElementById('glucose_result');
+  if (isNaN(gluc)) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า Glucose ก่อน</div>'; return; }
+
+  let items = [];
+  const isHypo = gluc < 45;
+
+  if (isHypo) {
+    items.push({color:'var(--red)', bold:true, text:`Glucose ${gluc} mg/dL — Hypoglycemia ⚠ ต้องรักษา`});
+  } else {
+    items.push({color:'var(--teal)', bold:false, text:`Glucose ${gluc} mg/dL — ปกติ ✓`});
+  }
+
+  if (isHypo && !isNaN(ins)) {
+    const ir = ins / gluc;
+    if (ins > 2) {
+      items.push({color:'var(--red)', bold:true, text:`Insulin ${ins} µU/mL — สูงผิดปกติขณะ Hypoglycemia = Hyperinsulinism (I:G ratio = ${ir.toFixed(3)})`});
+    } else {
+      items.push({color:'var(--teal)', bold:false, text:`Insulin ${ins} µU/mL — เหมาะสม (suppressed) ขณะน้ำตาลต่ำ ✓`});
+    }
+  }
+  if (isHypo && !isNaN(ketone)) {
+    if (ketone < 1.0) {
+      items.push({color:'var(--amber)', bold:false, text:`Ketone/Beta-OHB ${ketone} mmol/L — ต่ำขณะ Hypoglycemia = Hypoketotic Hypoglycemia → สงสัย Hyperinsulinism หรือ Fatty acid oxidation defect`});
+    } else {
+      items.push({color:'var(--teal)', bold:false, text:`Ketone ${ketone} mmol/L — ปกติ (Ketotic) = ตอบสนองต่อ fasting ดี ✓`});
+    }
+  }
+  if (isHypo && !isNaN(cort)) {
+    if (cort < 18) items.push({color:'var(--amber)', bold:false, text:`Cortisol ${cort} µg/dL — ต่ำขณะ stress = ตอบสนองไม่เพียงพอ สงสัย Adrenal insufficiency`});
+    else items.push({color:'var(--teal)', bold:false, text:`Cortisol ${cort} µg/dL — ตอบสนองดี ✓`});
+  }
+  if (!isNaN(lactate)) {
+    if (lactate > 2.5) items.push({color:'var(--red)', bold:false, text:`Lactate ${lactate} mmol/L — สูง สงสัย Metabolic disease, IEM หรือ Tissue hypoperfusion`});
+    else items.push({color:'var(--teal)', bold:false, text:`Lactate ${lactate} mmol/L — ปกติ ✓`});
+  }
+  if (!isNaN(nh3)) {
+    if (nh3 > 150) items.push({color:'var(--red)', bold:true, text:`Ammonia ${nh3} µmol/L — สูงมาก สงสัย Urea Cycle Defect หรือ Organic acidemia ⚠`});
+    else if (nh3 > 80) items.push({color:'var(--amber)', bold:false, text:`Ammonia ${nh3} µmol/L — สูง เฝ้าระวัง IEM`});
+    else items.push({color:'var(--teal)', bold:false, text:`Ammonia ${nh3} µmol/L — ปกติ ✓`});
+  }
+
+  let html = '';
+  items.forEach(item => {
+    html += `<div style="font-size:.8rem;color:${item.color};${item.bold?'font-weight:700;':''}padding:.3rem 0;border-bottom:1px solid var(--border);line-height:1.5">${item.text}</div>`;
+  });
+  res.innerHTML = html;
+  calcGIRTarget();
+}
+
+// ─────────────────────────────────────
+//  THYROID
+// ─────────────────────────────────────
+function interpretThyroid() {
+  const tsh  = parseFloat(document.getElementById('th_tsh').value);
+  const ft4  = parseFloat(document.getElementById('th_ft4').value);
+  const t4   = parseFloat(document.getElementById('th_t4').value);
+  const t3   = parseFloat(document.getElementById('th_t3').value);
+  const age  = parseFloat(document.getElementById('th_age').value);
+  const ga   = parseFloat(document.getElementById('th_ga').value);
+
+  const res = document.getElementById('thyroid_result');
+  if (isNaN(tsh) && isNaN(ft4)) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า TSH และ/หรือ fT4</div>'; return; }
+
+  let dx = '', color = 'var(--teal)', details = [], urgent = false;
+
+  // TSH cutoff by age
+  let tshHi = 10, tshLo = 0.5;
+  if (!isNaN(age) && age <= 3) { tshHi = 39; }
+  const isPreterm = !isNaN(ga) && ga < 37;
+  if (isPreterm) { tshHi = 10; tshLo = 0.3; }
+
+  if (!isNaN(tsh) && !isNaN(ft4)) {
+    if (tsh > tshHi && ft4 < 0.8) {
+      dx = 'Primary Hypothyroidism'; color = 'var(--red)'; urgent = true;
+      details.push('TSH สูง + fT4 ต่ำ = Hypothyroidism ยืนยัน');
+      details.push('→ เริ่ม Levothyroxine 10–15 µg/kg/day ทันที');
+    } else if (tsh > tshHi && ft4 >= 0.8) {
+      dx = 'Subclinical / Compensated Hypothyroidism (หรือ Transient)'; color = 'var(--amber)';
+      details.push('TSH สูง แต่ fT4 ปกติ');
+      details.push(isPreterm ? '→ ใน Preterm อาจเป็น Transient — ตรวจซ้ำ 2–4 สัปดาห์' : '→ ตรวจซ้ำ 1–2 สัปดาห์ พิจารณา Rx ถ้ายังสูง');
+    } else if (tsh < tshLo && ft4 > 2.0) {
+      dx = 'Hyperthyroidism / Thyrotoxicosis'; color = 'var(--purple)'; urgent = true;
+      details.push('TSH ต่ำ + fT4 สูง = Hyperthyroidism');
+      details.push('→ ปรึกษา Endocrinology ทันที');
+    } else if (tsh < tshLo && ft4 < 0.8) {
+      dx = 'Secondary/Central Hypothyroidism'; color = 'var(--amber)';
+      details.push('TSH ต่ำหรือปกติ + fT4 ต่ำ = Central Hypothyroidism หรือ Sick Euthyroid');
+      details.push('→ ประเมิน Pituitary function เพิ่มเติม');
+    } else {
+      dx = 'Euthyroid ✓'; color = 'var(--teal)';
+      details.push('TSH และ fT4 อยู่ในเกณฑ์ปกติ');
+    }
+  } else if (!isNaN(tsh)) {
+    if (tsh > 25) { dx = 'TSH สูง — NBS positive ส่ง Confirmatory test ด่วน'; color = 'var(--red)'; urgent = true; }
+    else if (tsh > tshHi) { dx = 'TSH สูงกว่าเกณฑ์ — ตรวจ fT4 เพิ่มเติม'; color = 'var(--amber)'; }
+    else { dx = 'TSH ปกติ ✓'; color = 'var(--teal)'; }
+  }
+
+  if (!isNaN(t3) && t3 < 80) {
+    details.push(`T3 ${t3} ng/dL ต่ำ — อาจเป็น Sick Euthyroid syndrome ถ้า TSH ปกติ`);
+  }
+
+  let html = '';
+  if (urgent) html += `<div style="background:var(--red-bg);border:1px solid rgba(204,48,48,.25);border-radius:var(--r-sm);padding:.5rem .75rem;margin-bottom:.5rem;font-size:.75rem;font-weight:700;color:var(--red)">⚠ จำเป็นต้องรักษา/ปรึกษาแพทย์</div>`;
+  html += `<div style="font-size:1rem;font-weight:700;color:${color};margin-bottom:.5rem">${dx}</div>`;
+  details.forEach(d => { html += `<div style="font-size:.78rem;color:var(--muted);padding:.2rem 0;line-height:1.5">${d}</div>`; });
+  res.innerHTML = html;
+}
+
+
+// ─────────────────────────────────────
+//  IWL
+// ─────────────────────────────────────
+function calcIWL() {
+  const bw  = parseFloat(document.getElementById('iwl_bw').value);
+  const ga  = parseFloat(document.getElementById('iwl_ga').value);
+  const dol = parseFloat(document.getElementById('iwl_dol').value);
+  const env = parseInt(document.getElementById('iwl_env').value);
+  const photo = parseInt(document.getElementById('iwl_photo').value);
+  const res = document.getElementById('iwl_result');
+  if (!bw || !ga) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกน้ำหนักและ GA เพื่อคำนวณ IWL</div>'; return; }
+
+  // Base IWL by GA (Incubator ปกติ)
+  let baseMin, baseMax;
+  if      (ga < 26) { baseMin = 80;  baseMax = 120; }
+  else if (ga < 28) { baseMin = 60;  baseMax = 100; }
+  else if (ga < 30) { baseMin = 40;  baseMax = 70;  }
+  else if (ga < 32) { baseMin = 30;  baseMax = 60;  }
+  else if (ga < 37) { baseMin = 20;  baseMax = 35;  }
+  else              { baseMin = 15;  baseMax = 25;  }
+
+  // DOL adjustment — IWL ลดลงตามอายุ (skin matures)
+  const dolFactor = !isNaN(dol) && dol > 7 ? 0.75 : 1.0;
+
+  // Environment multiplier
+  const envMults = [0.35, 1.0, 1.5, 1.8];
+  const envMult = envMults[env] || 1.0;
+  const envLabels = ['Humidified incubator (−65%)', 'Incubator ปกติ', 'Radiant warmer (+50%)', 'Radiant warmer + Photo (+80%)'];
+
+  // Photo extra
+  const photoExtra = [0, 0.15, 0.3][photo] || 0;
+
+  const totalMult = envMult * dolFactor * (1 + photoExtra);
+  const iwlMin = Math.round(baseMin * totalMult);
+  const iwlMax = Math.round(baseMax * totalMult);
+  const iwlMidMl = ((iwlMin + iwlMax) / 2) * bw;
+
+  const urgentHigh = iwlMin > 60;
+  res.innerHTML = `
+    <div style="margin-bottom:.6rem">
+      <div style="font-size:.73rem;color:var(--muted);margin-bottom:3px">IWL ประมาณ</div>
+      <div style="font-family:'DM Mono',monospace;font-size:1.5rem;font-weight:600;color:var(--blue)">${iwlMin}–${iwlMax}</div>
+      <div style="font-size:.75rem;color:var(--muted)">ml/kg/day</div>
+    </div>
+    <div class="metric-grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.6rem">
+      <div class="metric"><div class="m-val m-blue" style="font-size:1.1rem">${(iwlMin*bw).toFixed(0)}–${(iwlMax*bw).toFixed(0)}</div><div class="m-unit">ml/day</div><div class="m-label">รวมสำหรับผู้ป่วย</div></div>
+      <div class="metric"><div class="m-val m-teal" style="font-size:1.1rem">${(iwlMidMl/24).toFixed(1)}</div><div class="m-unit">ml/hr</div><div class="m-label">เฉลี่ย/ชั่วโมง</div></div>
+    </div>
+    <div style="font-size:.77rem;color:var(--muted);line-height:1.6">
+      GA ${ga} wk, Base: ${baseMin}–${baseMax} ml/kg/day<br>
+      สภาพแวดล้อม: <strong style="color:var(--text)">${envLabels[env]}</strong><br>
+      ${photo > 0 ? `Phototherapy: +${(photoExtra*100).toFixed(0)}%<br>` : ''}
+      ${dolFactor < 1 ? 'DOL >7: skin maturity ลด IWL ~25%<br>' : ''}
+      ${urgentHigh ? '<span style="color:var(--amber)">⚠ IWL สูง — ควรเพิ่ม Fluid intake ให้พอ และชั่งน้ำหนักทุกวัน</span>' : ''}
+    </div>`;
+}
+
+// ─────────────────────────────────────
+//  URINE OUTPUT
+// ─────────────────────────────────────
+function calcUO() {
+  const bw     = parseFloat(document.getElementById('uo_bw').value);
+  const vol    = parseFloat(document.getElementById('uo_vol').value);
+  const hr     = parseFloat(document.getElementById('uo_hr').value);
+  const intake = parseFloat(document.getElementById('uo_intake').value);
+  const res    = document.getElementById('uo_result');
+  if (!bw || !vol || !hr) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกน้ำหนัก, ปริมาณ UO และชั่วโมงเพื่อคำนวณ</div>'; return; }
+
+  const uoHr   = vol / hr / bw;        // ml/kg/hr
+  const uoDay  = uoHr * 24;            // ml/kg/day
+
+  let status, color, advice;
+  if (uoHr < 0.5) {
+    status = 'Oliguria ⚠ (<0.5 ml/kg/hr)'; color = 'var(--red)';
+    advice = 'ตรวจ Fluid status, ให้ Fluid challenge 10 ml/kg NSS, ตรวจ BUN/Cr, ดู Pre-renal vs Renal';
+  } else if (uoHr < 1.0) {
+    status = 'ต่ำกว่าเป้า (0.5–1.0 ml/kg/hr)'; color = 'var(--amber)';
+    advice = 'ติดตามอย่างใกล้ชิด ดู Hydration status';
+  } else if (uoHr <= 4.0) {
+    status = 'ปกติ ✓ (1–4 ml/kg/hr)'; color = 'var(--teal)';
+    advice = 'Urine output เหมาะสม';
+  } else if (uoHr <= 6.0) {
+    status = 'สูงกว่าปกติ (4–6 ml/kg/hr)'; color = 'var(--amber)';
+    advice = 'Polyuria — ตรวจ Glucose, Electrolyte, ดูสาเหตุ';
+  } else {
+    status = 'Polyuria ⚠ (>6 ml/kg/hr)'; color = 'var(--red)';
+    advice = 'Polyuria รุนแรง — ตรวจ Glucose (DI?), Electrolyte, Na ใน urine';
+  }
+
+  let balHtml = '';
+  if (!isNaN(intake)) {
+    const balance = intake - vol;
+    const balColor = balance > 0 ? 'var(--blue)' : balance < -20 ? 'var(--red)' : 'var(--teal)';
+    balHtml = `<div style="margin-top:.5rem;font-size:.78rem"><strong style="color:var(--text)">Fluid balance:</strong> <span style="color:${balColor};font-weight:600">${balance > 0 ? '+' : ''}${balance.toFixed(1)} ml</span> ใน ${hr} ชม. (Intake ${intake} − Output ${vol})</div>`;
+  }
+
+  res.innerHTML = `
+    <div style="margin-bottom:.5rem">
+      <div style="font-size:.72rem;color:var(--muted)">UO</div>
+      <div style="font-family:'DM Mono',monospace;font-size:1.5rem;font-weight:600;color:${color}">${uoHr.toFixed(2)}</div>
+      <div style="font-size:.75rem;color:var(--muted)">ml/kg/hr</div>
+    </div>
+    <div class="metric-grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.5rem">
+      <div class="metric"><div class="m-val" style="font-size:1rem;color:${color}">${uoDay.toFixed(1)}</div><div class="m-unit">ml/kg/day</div></div>
+      <div class="metric"><div class="m-val" style="font-size:1rem;color:${color}">${vol.toFixed(1)}</div><div class="m-unit">ml รวม ${hr} hr</div></div>
+    </div>
+    <div style="font-size:.78rem;color:${color};font-weight:600;margin-bottom:.3rem">${status}</div>
+    <div style="font-size:.76rem;color:var(--muted)">${advice}</div>
+    ${balHtml}`;
+}
+
+// ─────────────────────────────────────
+//  SHIFT FLUID BALANCE
+// ─────────────────────────────────────
+function calcShift() {
+  const shifts = ['m','e','n'];
+  let totalIn = 0, totalOut = 0, allFilled = false;
+  shifts.forEach(s => {
+    const inEl  = document.getElementById('sh_in_' + s);
+    const outEl = document.getElementById('sh_out_' + s);
+    const balEl = document.getElementById('sh_bal_' + s);
+    const i = parseFloat(inEl?.value);
+    const o = parseFloat(outEl?.value);
+    if (!isNaN(i) && !isNaN(o)) {
+      const bal = i - o;
+      balEl.textContent = (bal >= 0 ? '+' : '') + bal.toFixed(1);
+      balEl.style.color = bal > 20 ? 'var(--blue)' : bal < -20 ? 'var(--red)' : 'var(--teal)';
+      totalIn  += i;
+      totalOut += o;
+      allFilled = true;
+    } else {
+      balEl.textContent = '—';
+      balEl.style.color = '';
+      if (!isNaN(i)) totalIn  += i;
+      if (!isNaN(o)) totalOut += o;
+    }
+  });
+  const tiEl  = document.getElementById('sh_total_in');
+  const toEl  = document.getElementById('sh_total_out');
+  const tbEl  = document.getElementById('sh_total_bal');
+  if (tiEl) tiEl.textContent = totalIn  > 0 ? totalIn.toFixed(1)  : '—';
+  if (toEl) toEl.textContent = totalOut > 0 ? totalOut.toFixed(1) : '—';
+  if (tbEl && (totalIn > 0 || totalOut > 0)) {
+    const totalBal = totalIn - totalOut;
+    tbEl.textContent = (totalBal >= 0 ? '+' : '') + totalBal.toFixed(1) + ' ml';
+    tbEl.style.color = totalBal > 30 ? 'var(--blue)' : totalBal < -30 ? 'var(--red)' : 'var(--teal)';
+  }
+}
+
+// ─────────────────────────────────────
+//  ELECTROLYTE TAB
+// ─────────────────────────────────────
+let elCurrentTab = 'na';
+function elTab(tab) {
+  ['na','k','ca','mg','p','bic'].forEach(t => {
+    const panel = document.getElementById('el_panel_' + t);
+    const btn   = document.getElementById('el_tab_' + t);
+    if (panel) panel.style.display = t === tab ? '' : 'none';
+    if (btn)   btn.className = t === tab ? 'btn btn-primary' : 'btn btn-ghost';
+    if (btn) btn.style.cssText = 'font-size:.72rem;padding:.3rem .8rem';
+  });
+  elCurrentTab = tab;
+}
+
+function calcAllElectrolyte() {
+  calcNa(); calcK(); calcCa(); calcMg(); calcP(); calcBicarb();
+}
+
+// Na
+function calcNa() {
+  const bw  = parseFloat(document.getElementById('el_bw').value);
+  const cur = parseFloat(document.getElementById('na_cur').value);
+  const tgt = parseFloat(document.getElementById('na_tgt').value);
+  const hr  = parseFloat(document.getElementById('na_hr').value) || 24;
+  const res = document.getElementById('na_result');
+  if (!bw || !cur || !tgt) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า Na</div>'; return; }
+
+  const deficit  = (tgt - cur) * bw * 0.6;   // Na deficit = ΔNa × TBW
+  const rateHr   = deficit / hr;
+  const maxRate  = 0.5 * bw;                  // max 0.5 mEq/kg/hr
+  const safeRate = Math.min(Math.abs(rateHr), maxRate) * Math.sign(rateHr);
+  const safeHr   = Math.abs(deficit) / Math.abs(safeRate);
+
+  const isHypo = cur < tgt;
+  const volNSS = isHypo ? Math.abs(deficit) / 154 * 1000 : 0;  // ml of NSS if using NSS
+
+  res.innerHTML = `
+    <div class="metric-grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.6rem">
+      <div class="metric"><div class="m-val m-teal">${Math.abs(deficit).toFixed(1)}</div><div class="m-unit">mEq</div><div class="m-label">${isHypo ? 'Na ที่ขาด' : 'Na ส่วนเกิน'}</div></div>
+      <div class="metric"><div class="m-val m-blue">${Math.abs(safeRate).toFixed(2)}</div><div class="m-unit">mEq/hr</div><div class="m-label">Rate แนะนำ</div></div>
+    </div>
+    <div style="font-size:.78rem;color:var(--muted);line-height:1.7">
+      ΔNa = ${Math.abs(tgt-cur).toFixed(1)} mmol/L → ทดแทนใน ${safeHr.toFixed(0)} ชม.<br>
+      ${isHypo ? `NSS 0.9% (154 mEq/L): ~${volNSS.toFixed(0)} ml รวม<br>` : ''}
+      ${Math.abs(rateHr) > maxRate ? `<span style="color:var(--amber)">⚠ Rate ที่คำนวณเกิน 0.5 mEq/kg/hr — ปรับเป็น ${safeHr.toFixed(0)} ชม. แทน</span>` : '✓ Rate ปลอดภัย'}
+    </div>`;
+}
+
+// K
+function calcK() {
+  const bw  = parseFloat(document.getElementById('el_bw').value);
+  const cur = parseFloat(document.getElementById('k_cur').value);
+  const tgt = parseFloat(document.getElementById('k_tgt').value);
+  const conc = parseFloat(document.getElementById('k_conc').value);
+  const res = document.getElementById('k_result');
+  if (!bw || !cur || !tgt) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า K</div>'; return; }
+  if (cur >= 5.5) { res.innerHTML = `<div class="alert danger"><span>⛔</span><span>K ${cur} mmol/L — <strong>Hold K ก่อน</strong> ไม่ให้ K เพิ่มจนกว่าจะ &lt;5.0</span></div>`; return; }
+
+  const deficit  = (tgt - cur) * bw * 0.4;   // K TBW ~40%
+  const maxRateHr = 0.5 * bw;
+  const mlHr     = maxRateHr / conc;
+
+  res.innerHTML = `
+    <div class="metric-grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.6rem">
+      <div class="metric"><div class="m-val m-teal">${Math.max(deficit,0).toFixed(2)}</div><div class="m-unit">mEq</div><div class="m-label">K ที่ขาด</div></div>
+      <div class="metric"><div class="m-val m-amber">${mlHr.toFixed(1)}</div><div class="m-unit">ml/hr</div><div class="m-label">Rate Max ปลอดภัย</div></div>
+    </div>
+    <div style="font-size:.78rem;color:var(--muted);line-height:1.7">
+      ใช้ KCl ${conc} mEq/ml: max <strong style="color:var(--text)">${maxRateHr.toFixed(2)} mEq/kg/hr</strong><br>
+      = ${mlHr.toFixed(1)} ml/hr | ระยะเวลาอย่างน้อย ${(deficit/maxRateHr).toFixed(1)} ชม.<br>
+      <span style="color:var(--amber)">ต้องมี Cardiac monitor ตลอดการให้</span>
+    </div>`;
+}
+
+// Ca
+function calcCa() {
+  const bw   = parseFloat(document.getElementById('el_bw').value);
+  const cur  = parseFloat(document.getElementById('ca_cur').value);
+  const form = document.getElementById('ca_form').value;
+  const res  = document.getElementById('ca_result');
+  if (!bw || !cur) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า Ca</div>'; return; }
+
+  const isGluconate = form === 'gluconate';
+  // Symptomatic hypocalcemia: Ca gluconate 100 mg/kg slow IV
+  const doseGluc   = 100 * bw;   // mg Ca gluconate = ~9.3 mg Ca
+  const mlGluc     = doseGluc / 100;  // 10% = 100mg/ml
+  // Maintenance: 200–800 mg/kg/day Ca gluconate
+  const maintMin   = 200 * bw / 100;
+  const maintMax   = 800 * bw / 100;
+
+  res.innerHTML = `
+    <div style="margin-bottom:.5rem;font-size:.72rem;color:var(--muted)">Ca ${cur} mg/dL (เป้า ≥8.8)</div>
+    ${cur < 8.8 ? `
+    <div style="background:var(--red-bg);border:1px solid rgba(204,48,48,.2);border-radius:var(--r-sm);padding:.5rem .75rem;margin-bottom:.5rem">
+      <div style="font-size:.73rem;font-weight:700;color:var(--red);margin-bottom:.25rem">${cur < 7 ? '⚠ Symptomatic Dose' : 'Replacement dose'}</div>
+      <div style="font-size:.82rem;font-family:'DM Mono',monospace">
+        Ca gluconate 10%: <strong>${mlGluc.toFixed(1)} ml (${doseGluc.toFixed(0)} mg)</strong><br>
+        ให้ใน 10–30 นาที พร้อม ECG monitor
+      </div>
+    </div>` : ''}
+    <div style="font-size:.78rem;color:var(--muted);line-height:1.7">
+      Maintenance Ca gluconate 10%:<br>
+      ${maintMin.toFixed(1)}–${maintMax.toFixed(1)} ml/day IV (200–800 mg/kg/day)<br>
+      = ${(maintMin/24).toFixed(2)}–${(maintMax/24).toFixed(2)} ml/hr continuous
+    </div>`;
+}
+
+// Mg
+function calcMg() {
+  const bw   = parseFloat(document.getElementById('el_bw').value);
+  const cur  = parseFloat(document.getElementById('mg_cur').value);
+  const form = parseInt(document.getElementById('mg_form').value);
+  const res  = document.getElementById('mg_result');
+  if (!bw || !cur) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า Mg</div>'; return; }
+
+  // Replacement: 0.1–0.2 mEq/kg/dose MgSO4
+  const doseMin  = 0.1 * bw;  // mEq
+  const doseMax  = 0.2 * bw;
+  const mgSO4pct = form;  // 50 or 10
+  // MgSO4 50%: 4 mEq/ml | MgSO4 10%: 0.8 mEq/ml
+  const mEqPerMl = mgSO4pct === 50 ? 4 : 0.8;
+  const mlMin = doseMin / mEqPerMl;
+  const mlMax = doseMax / mEqPerMl;
+  const diluteNote = mgSO4pct === 50 ? 'Dilute 1:4 ก่อนให้ใน Neonate' : '';
+
+  res.innerHTML = `
+    <div class="metric-grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.5rem">
+      <div class="metric"><div class="m-val m-teal">${doseMin.toFixed(2)}–${doseMax.toFixed(2)}</div><div class="m-unit">mEq/dose</div><div class="m-label">Dose แนะนำ</div></div>
+      <div class="metric"><div class="m-val m-blue">${mlMin.toFixed(2)}–${mlMax.toFixed(2)}</div><div class="m-unit">ml/dose</div><div class="m-label">MgSO4 ${mgSO4pct}%</div></div>
+    </div>
+    <div style="font-size:.77rem;color:var(--muted);line-height:1.6">
+      ให้ใน 2–4 ชั่วโมง (IV) ตรวจ Mg ซ้ำใน 4–6 ชม.<br>
+      ${diluteNote ? `<span style="color:var(--amber)">${diluteNote}</span>` : ''}
+    </div>`;
+}
+
+// P
+function calcP() {
+  const bw   = parseFloat(document.getElementById('el_bw').value);
+  const cur  = parseFloat(document.getElementById('p_cur').value);
+  const tgt  = parseFloat(document.getElementById('p_tgt').value) || 3.0;
+  const form = document.getElementById('p_form').value;
+  const res  = document.getElementById('p_result');
+  if (!bw || !cur) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า P</div>'; return; }
+
+  // P: 0.08–0.16 mmol/kg/hr IV
+  const deficit   = Math.max((tgt - cur) * 0.323 * bw, 0);  // mmol (0.323 = distribution factor)
+  const maxRate   = 0.08 * bw;   // mmol/hr
+  const safeHr    = deficit > 0 ? deficit / maxRate : 0;
+  // KPO4: 3 mmol/ml, NaPO4: 3 mmol/ml
+  const mlNeeded  = deficit / 3;
+
+  res.innerHTML = `
+    <div class="metric-grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.5rem">
+      <div class="metric"><div class="m-val m-amber">${deficit.toFixed(2)}</div><div class="m-unit">mmol</div><div class="m-label">P deficit</div></div>
+      <div class="metric"><div class="m-val m-blue">${mlNeeded.toFixed(2)}</div><div class="m-unit">ml</div><div class="m-label">${form === 'kpho' ? 'KPO4' : 'NaPO4'} รวม</div></div>
+    </div>
+    <div style="font-size:.77rem;color:var(--muted);line-height:1.6">
+      Rate ไม่เกิน ${maxRate.toFixed(3)} mmol/kg/hr<br>
+      ให้ใน ${safeHr > 0 ? safeHr.toFixed(1) + ' ชม. อย่างน้อย' : '—'}<br>
+      ${form === 'kpho' ? `⚠ KPO4 มี K 4.4 mEq/ml — ติดตาม K ระหว่างให้ด้วย` : ''}
+    </div>`;
+}
+
+// NaHCO3
+function calcBicarb() {
+  const bw   = parseFloat(document.getElementById('el_bw').value);
+  const cur  = parseFloat(document.getElementById('bic_cur').value);
+  const tgt  = parseFloat(document.getElementById('bic_tgt').value) || 20;
+  const be   = parseFloat(document.getElementById('bic_be').value);
+  const conc = parseFloat(document.getElementById('bic_conc').value);
+  const res  = document.getElementById('bic_result');
+  if (!bw || (!cur && isNaN(be))) { res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอกค่า HCO3 หรือ BE</div>'; return; }
+
+  // BE method: dose = BE × BW × 0.3
+  // HCO3 method: dose = (target - current) × BW × 0.5
+  let totalMeq, method;
+  if (!isNaN(be) && be < 0) {
+    totalMeq = Math.abs(be) * bw * 0.3;
+    method   = `BE method: |${be}| × ${bw} × 0.3`;
+  } else if (!isNaN(cur)) {
+    totalMeq = (tgt - cur) * bw * 0.5;
+    method   = `HCO3 method: (${tgt}-${cur}) × ${bw} × 0.5`;
+  } else {
+    res.innerHTML = '<div style="color:var(--muted);font-size:.8rem">กรอก HCO3 ปัจจุบัน หรือ BE</div>'; return;
+  }
+
+  if (totalMeq <= 0) { res.innerHTML = '<div style="color:var(--teal);font-size:.8rem">ค่า HCO3 / BE ปกติ — ไม่จำเป็นต้องให้ NaHCO3</div>'; return; }
+
+  const halfDose = totalMeq / 2;
+  const mlTotal  = totalMeq / conc;
+  const mlHalf   = halfDose / conc;
+  const rateHr   = mlHalf / 0.5;  // ให้ใน 30 นาที
+
+  res.innerHTML = `
+    <div class="metric-grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.5rem">
+      <div class="metric"><div class="m-val m-amber">${totalMeq.toFixed(2)}</div><div class="m-unit">mEq รวม</div><div class="m-label">ที่คำนวณได้</div></div>
+      <div class="metric"><div class="m-val m-teal">${halfDose.toFixed(2)}</div><div class="m-unit">mEq (50%)</div><div class="m-label">ให้ครั้งแรก</div></div>
+    </div>
+    <div style="font-size:.78rem;font-family:'DM Mono',monospace;color:var(--muted);line-height:1.8">
+      NaHCO3 ${conc===0.5?'4.2%':'8.4%'}: <strong style="color:var(--text)">${mlHalf.toFixed(1)} ml</strong> (50%)<br>
+      ให้ใน 30–60 นาที, rate ≈ ${rateHr.toFixed(1)} ml/hr<br>
+      ตรวจ Blood gas ซ้ำหลัง 30–60 นาที<br>
+      <span style="font-size:.72rem;color:var(--dim)">${method}</span>
+    </div>`;
+}
+
+
+let fluidMode = 'neo';
+function setFluidType(mode) {
+  fluidMode = mode;
+  document.getElementById('ft_neo').className = mode === 'neo' ? 'btn btn-primary' : 'btn btn-ghost';
+  document.getElementById('ft_ped').className = mode === 'ped' ? 'btn btn-primary' : 'btn btn-ghost';
+  const dolRow = document.getElementById('fl_dol_row');
+  if (dolRow) dolRow.style.display = mode === 'neo' ? '' : 'none';
+  calcFluid();
+}
+
+const FLUID_TYPES = {
+  d10w:      { label:'D10W',      dex:10, na:0,   cl:0   },
+  d5nss025:  { label:'D5N/4',     dex:5,  na:34,  cl:34  },
+  d5nss05:   { label:'D5½NSS',    dex:5,  na:77,  cl:77  },
+  d5nss:     { label:'D5NSS',     dex:5,  na:154, cl:154 },
+  nss:       { label:'NSS 0.9%',  dex:0,  na:154, cl:154 },
+  rl:        { label:'RL',        dex:0,  na:130, cl:109 },
+  d10nss025: { label:'D10N/4',    dex:10, na:34,  cl:34  },
+};
+
+function calcFluid() {
+  const bw   = parseFloat(document.getElementById('fl_bw').value);
+  const dolEl= document.getElementById('fl_dol');
+  const dol  = dolEl ? parseFloat(dolEl.value) : NaN;
+  const condEl = document.getElementById('fl_condition');
+  const cond = condEl ? parseFloat(condEl.value) : 1.0;
+  const typeEl = document.getElementById('fl_type');
+  const type = typeEl ? typeEl.value : 'd5nss05';
+  if (!bw) return;
+
+  let targetMlKg, targetNote;
+  if (fluidMode === 'neo') {
+    if (!isNaN(dol) && dol > 0) {
+      if      (dol === 1) { targetMlKg = 70;  targetNote = 'DOL 1: 60–80 ml/kg/day'; }
+      else if (dol === 2) { targetMlKg = 90;  targetNote = 'DOL 2: 80–100 ml/kg/day'; }
+      else if (dol === 3) { targetMlKg = 110; targetNote = 'DOL 3: 100–120 ml/kg/day'; }
+      else if (dol <= 7)  { targetMlKg = 130; targetNote = 'DOL 4–7: 120–150 ml/kg/day'; }
+      else                { targetMlKg = 150; targetNote = 'DOL >7: 140–160 ml/kg/day'; }
+    } else { targetMlKg = 120; targetNote = 'Preterm: 120–150 ml/kg/day'; }
+  } else {
+    let maintDay;
+    if      (bw <= 10) maintDay = bw * 100;
+    else if (bw <= 20) maintDay = 1000 + (bw - 10) * 50;
+    else               maintDay = 1500 + (bw - 20) * 20;
+    maintDay = Math.min(maintDay, 2400);
+    targetMlKg = maintDay / bw;
+    targetNote = `Holliday-Segar: ${maintDay.toFixed(0)} ml/day (${targetMlKg.toFixed(0)} ml/kg/day)`;
+  }
+
+  const adjusted = targetMlKg * cond;
+  const mlDay    = adjusted * bw;
+  const rate     = mlDay / 24;
+
+  const tgtEl = document.getElementById('fl_maint_target');
+  if (tgtEl) tgtEl.innerHTML = `<strong style="color:var(--text)">${targetNote}</strong>` +
+    (cond !== 1 ? `<br>ปรับ ×${cond} → <strong style="color:var(--teal)">${adjusted.toFixed(0)} ml/kg/day</strong>` : '');
+
+  set('fl_ml_day', mlDay.toFixed(0));
+  set('fl_ml_kg',  adjusted.toFixed(1));
+  set('fl_rate',   rate.toFixed(1));
+
+  const ft = FLUID_TYPES[type] || {};
+  const girEl2 = document.getElementById('fl_gir_box');
+  if (girEl2) {
+    if (ft.dex > 0) {
+      const girVal = (ft.dex * rate) / (bw * 6);
+      const girColor = girVal < 4 ? 'var(--amber)' : girVal > 14 ? 'var(--red)' : 'var(--teal)';
+      girEl2.innerHTML = `GIR จาก ${ft.label}: <span style="color:${girColor};font-weight:600">${girVal.toFixed(1)} mg/kg/min</span>` +
+        (girVal > 14 ? ' ⚠ สูงเกิน' : girVal < 4 ? ' — ต่ำ ตรวจ DTX' : ' ✓');
+    } else {
+      girEl2.innerHTML = `${ft.label} — ไม่มี Dextrose`;
+    }
+  }
+  const eEl = document.getElementById('fl_electrolyte_box');
+  if (eEl && ft.na > 0) {
+    eEl.innerHTML = `Na: ~${((ft.na * mlDay / 1000) / bw).toFixed(1)} mEq/kg/day | Cl: ~${((ft.cl * mlDay / 1000) / bw).toFixed(1)} mEq/kg/day`;
+  } else if (eEl) { eEl.innerHTML = ''; }
+
+  set('sum_maint', mlDay.toFixed(0));
+  updateFluidSummary(mlDay);
+}
+
+function updateFluidSummary(maintMl) {
+  const bw    = parseFloat(document.getElementById('fl_bw').value) || 0;
+  const defEl = document.getElementById('sum_deficit');
+  const defMl = defEl ? parseFloat(defEl.textContent) || 0 : 0;
+  const total = maintMl + defMl;
+  set('sum_total', total.toFixed(0));
+  const stEl = document.getElementById('sum_total_ml');
+  if (stEl) stEl.textContent = `${total.toFixed(0)} ml/day`;
+  const rfEl = document.getElementById('fl_rate_final');
+  if (rfEl) rfEl.innerHTML = total > 0
+    ? `Rate รวม = <span style="color:var(--purple);font-size:1rem;font-weight:600">${(total/24).toFixed(1)} ml/hr</span>${bw ? ` = ${(total/bw).toFixed(0)} ml/kg/day` : ''}`
+    : '';
+  const maxBar = Math.max(total, 1);
+  const bm = document.getElementById('bar_maint2'); if (bm) bm.style.width = (maintMl/maxBar*100)+'%';
+  const bd = document.getElementById('bar_def2');   if (bd) bd.style.width = (defMl/maxBar*100)+'%';
+}
+
+function calcDeficit() {
+  const bw    = parseFloat(document.getElementById('def_current').value);
+  const pct   = parseFloat(document.getElementById('def_level').value);
+  const hours = parseFloat(document.getElementById('def_time').value);
+  const fluid = document.getElementById('def_fluid').value;
+  const res   = document.getElementById('def_result');
+  if (!bw) { res.innerHTML = '<div style="color:var(--muted)">กรอกน้ำหนักเพื่อคำนวณ</div>'; return; }
+
+  const preWeight = bw / (1 - pct);
+  const deficitMl = (preWeight - bw) * 1000;
+  const dailyDef  = (deficitMl / hours) * 24;
+  const rateHr    = deficitMl / hours;
+  const ft        = FLUID_TYPES[fluid] || FLUID_TYPES['nss'];
+
+  let schedule = '';
+  if (hours === 8)  schedule = `<br>50% ใน 8 ชม. แรก (${(deficitMl*0.5/8).toFixed(1)} ml/hr), 25%+25% ถัดมา`;
+  if (hours === 48) schedule = `<br>แก้ช้าๆ 48 ชม. ป้องกัน osmolarity shift`;
+
+  res.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.75rem">
+      <div class="metric"><div class="m-val m-amber">${deficitMl.toFixed(0)}</div><div class="m-unit">ml</div><div class="m-label">Deficit รวม</div></div>
+      <div class="metric"><div class="m-val m-teal">${rateHr.toFixed(1)}</div><div class="m-unit">ml/hr</div><div class="m-label">Rate ทดแทน</div></div>
+      <div class="metric"><div class="m-val m-blue">${dailyDef.toFixed(0)}</div><div class="m-unit">ml/day</div><div class="m-label">Deficit/day</div></div>
+      <div class="metric"><div class="m-val m-purple">${((ft.na*deficitMl/1000)).toFixed(1)}</div><div class="m-unit">mEq Na</div><div class="m-label">Na load</div></div>
+    </div>
+    <div style="font-size:.78rem;color:var(--muted);line-height:1.7">
+      น้ำหนักก่อนป่วย ~<strong style="color:var(--text)">${preWeight.toFixed(2)} kg</strong> | ${ft.label}${schedule}
+    </div>`;
+
+  set('sum_deficit', dailyDef.toFixed(0));
+  const maintMl = parseFloat(document.getElementById('sum_maint')?.textContent) || 0;
+  updateFluidSummary(maintMl);
+}
+
+function calcBolus() {
+  const bw  = parseFloat(document.getElementById('bol_bw').value);
+  const ind = document.getElementById('bol_indication').value;
+  const fl  = document.getElementById('bol_fluid').value;
+  const min = parseFloat(document.getElementById('bol_time').value);
+  const res = document.getElementById('bol_result');
+  if (!bw) { res.innerHTML = '<div style="color:var(--muted)">กรอกน้ำหนักเพื่อคำนวณ</div>'; return; }
+
+  let mlKg = parseFloat(ind.split('_')[0]);
+  const totalMl = mlKg * bw;
+  const rateHr  = totalMl / (min / 60);
+  const flLabels = {nss:'NSS 0.9%', rl:"Ringer's Lactate", albumin:'Albumin 5%', prc:'pRBC'};
+  const warns = [];
+  if (bw < 1.5 || ind.includes('neo')) warns.push('⚠ Preterm VLBW — ให้ช้าๆ ≥30 นาที ลดเสี่ยง IVH');
+  if (mlKg >= 20) warns.push('ประเมิน response ทุกครั้ง repeat ถ้ายัง shock');
+  if (fl === 'albumin') warns.push('Albumin: ใช้ใน hypoproteinemia เท่านั้น');
+
+  res.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.75rem">
+      <div class="metric"><div class="m-val m-red">${totalMl.toFixed(1)}</div><div class="m-unit">ml</div><div class="m-label">ปริมาณ Bolus</div></div>
+      <div class="metric"><div class="m-val m-amber">${rateHr.toFixed(0)}</div><div class="m-unit">ml/hr</div><div class="m-label">Rate ใน ${min} นาที</div></div>
+    </div>
+    <div style="font-size:.78rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.5rem">
+      ${flLabels[fl]||fl} ${totalMl.toFixed(1)} ml IV ใน ${min} นาที = ${mlKg} ml/kg × ${bw} kg
+    </div>
+    ${warns.map(w=>`<div style="font-size:.77rem;color:var(--amber);padding:.2rem 0;line-height:1.5">${w}</div>`).join('')}`;
+}
+
+function set(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
+
+// ─────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────
+buildLabTables();
+document.getElementById('p_date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
